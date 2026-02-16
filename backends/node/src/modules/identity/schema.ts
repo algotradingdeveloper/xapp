@@ -43,7 +43,7 @@ export const mfaVerifySchema = z.object({
 });
 
 export const mfaDisableSchema = z.object({
-  password: z.string().min(1),
+  code: z.string().min(6).max(20),
 });
 
 export const updateProfileSchema = z

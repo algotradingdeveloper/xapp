@@ -128,6 +128,115 @@ pub async fn remove_role(
     repository::remove_role(pool, user_id, role_id).await
 }
 
+/// Activate a user.
+pub async fn activate(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<UserResponse, AppError> {
+    let user = repository::find_by_id_any_org(pool, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    let updated = repository::set_active(pool, user.organization_id, user_id, true).await?;
+    Ok(user_to_response(&updated))
+}
+
+/// Deactivate a user.
+pub async fn deactivate(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<UserResponse, AppError> {
+    let user = repository::find_by_id_any_org(pool, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    let updated = repository::set_active(pool, user.organization_id, user_id, false).await?;
+    Ok(user_to_response(&updated))
+}
+
+/// List devices belonging to a specific user.
+pub async fn list_devices_for_user(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Vec<crate::modules::devices::dto::DeviceResponse>, AppError> {
+    repository::find_by_id_any_org(pool, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    let devices = sqlx::query_as::<_, crate::modules::devices::models::Device>(
+        r#"
+        SELECT id, organization_id, user_id, name, device_type, platform,
+               device_identifier, is_trusted, last_seen_at, metadata,
+               created_at, updated_at
+        FROM devices
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        "#,
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(devices
+        .iter()
+        .map(|d| crate::modules::devices::dto::DeviceResponse {
+            id: d.id,
+            organization_id: d.organization_id,
+            user_id: d.user_id,
+            name: d.name.clone(),
+            device_type: d.device_type.clone(),
+            platform: d.platform.clone(),
+            device_identifier: d.device_identifier.clone(),
+            is_trusted: d.is_trusted,
+            last_seen_at: d.last_seen_at,
+            metadata: d.metadata.clone(),
+            created_at: d.created_at,
+            updated_at: d.updated_at,
+        })
+        .collect())
+}
+
+/// List API keys belonging to a specific user.
+pub async fn list_api_keys_for_user(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Vec<crate::modules::api_keys::dto::ApiKeyResponse>, AppError> {
+    repository::find_by_id_any_org(pool, user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("User not found".into()))?;
+
+    let keys = sqlx::query_as::<_, crate::modules::api_keys::models::ApiKey>(
+        r#"
+        SELECT id, organization_id, user_id, name, key_hash, key_prefix,
+               scopes, expires_at, is_active, created_at
+        FROM api_keys
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        "#,
+    )
+    .bind(user_id)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(keys
+        .iter()
+        .map(|k| {
+            let scopes: Vec<String> = serde_json::from_value(k.scopes.clone()).unwrap_or_default();
+            crate::modules::api_keys::dto::ApiKeyResponse {
+                id: k.id,
+                organization_id: k.organization_id,
+                user_id: k.user_id,
+                name: k.name.clone(),
+                key_prefix: k.key_prefix.clone(),
+                scopes,
+                expires_at: k.expires_at,
+                is_active: k.is_active,
+                created_at: k.created_at,
+            }
+        })
+        .collect())
+}
+
 fn user_to_response(user: &User) -> UserResponse {
     UserResponse {
         id: user.id,

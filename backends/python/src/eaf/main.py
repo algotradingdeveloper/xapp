@@ -37,7 +37,9 @@ from eaf.modules.users.router import router as users_router
 from eaf.modules.teams.router import router as teams_router
 from eaf.modules.devices.router import router as devices_router
 from eaf.modules.roles.router import router as roles_router
+from eaf.modules.roles.router import permissions_router
 from eaf.modules.api_keys.router import router as api_keys_router
+from eaf.modules.oauth.router import router as oauth_router
 
 logger = structlog.get_logger(__name__)
 
@@ -196,7 +198,9 @@ def create_app() -> FastAPI:
     app.include_router(teams_router)
     app.include_router(devices_router)
     app.include_router(roles_router)
+    app.include_router(permissions_router)
     app.include_router(api_keys_router)
+    app.include_router(oauth_router)
 
     # ── Health / readiness ────────────────────────────────────────────
 

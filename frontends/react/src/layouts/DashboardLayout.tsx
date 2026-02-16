@@ -16,6 +16,10 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: HomeIcon },
   { to: "/users", label: "Users", icon: UsersIcon },
   { to: "/organizations", label: "Organizations", icon: BuildingIcon },
+  { to: "/teams", label: "Teams", icon: TeamIcon },
+  { to: "/devices", label: "Devices", icon: DeviceIcon },
+  { to: "/roles", label: "Roles", icon: ShieldIcon },
+  { to: "/api-keys", label: "API Keys", icon: KeyIcon },
 ];
 
 export function DashboardLayout() {
@@ -162,6 +166,79 @@ function BuildingIcon({ className }: { className?: string }) {
       <path d="M12 10h.01" />
       <path d="M8 10h.01" />
       <path d="M16 10h.01" />
+    </svg>
+  );
+}
+
+function TeamIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M12 2a4 4 0 0 1 4 4 4 4 0 0 1-4 4 4 4 0 0 1-4-4 4 4 0 0 1 4-4z" />
+      <path d="M16 21v-2a4 4 0 0 0-4-4H12a4 4 0 0 0-4 4v2" />
+      <path d="M4 15a2.5 2.5 0 0 1 5 0v2H4v-2z" />
+      <path d="M15 15a2.5 2.5 0 0 1 5 0v2h-5v-2z" />
+    </svg>
+  );
+}
+
+function DeviceIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  );
+}
+
+function ShieldIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  );
+}
+
+function KeyIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
     </svg>
   );
 }

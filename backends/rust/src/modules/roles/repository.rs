@@ -123,6 +123,23 @@ pub async fn delete_role(pool: &PgPool, role_id: Uuid) -> Result<(), AppError> {
     Ok(())
 }
 
+/// List all system permissions.
+pub async fn list_all_permissions(
+    pool: &PgPool,
+) -> Result<Vec<Permission>, AppError> {
+    let perms = sqlx::query_as::<_, Permission>(
+        r#"
+        SELECT id, name, display_name, module, is_system
+        FROM permissions
+        ORDER BY module, name
+        "#,
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(perms)
+}
+
 /// List permissions assigned to a role.
 pub async fn list_permissions(
     pool: &PgPool,

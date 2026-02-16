@@ -199,3 +199,50 @@ pub async fn remove_role(
     }
     Ok(())
 }
+
+/// Set the is_active flag on a user.
+pub async fn set_active(
+    pool: &PgPool,
+    org_id: Uuid,
+    user_id: Uuid,
+    active: bool,
+) -> Result<User, AppError> {
+    let user = sqlx::query_as::<_, User>(
+        r#"
+        UPDATE users
+        SET is_active = $3, updated_at = NOW()
+        WHERE id = $1 AND organization_id = $2
+        RETURNING id, organization_id, username, email, password_hash,
+                  first_name, last_name, is_active, is_super_admin,
+                  mfa_enabled, mfa_secret, email_verified, created_at, updated_at
+        "#,
+    )
+    .bind(user_id)
+    .bind(org_id)
+    .bind(active)
+    .fetch_one(pool)
+    .await?;
+
+    Ok(user)
+}
+
+/// Find a user by ID (any org) for top-level user endpoints.
+pub async fn find_by_id_any_org(
+    pool: &PgPool,
+    user_id: Uuid,
+) -> Result<Option<User>, AppError> {
+    let user = sqlx::query_as::<_, User>(
+        r#"
+        SELECT id, organization_id, username, email, password_hash,
+               first_name, last_name, is_active, is_super_admin,
+               mfa_enabled, mfa_secret, email_verified, created_at, updated_at
+        FROM users
+        WHERE id = $1
+        "#,
+    )
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(user)
+}

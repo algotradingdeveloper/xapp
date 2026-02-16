@@ -52,6 +52,23 @@ export class OrganizationService {
     return org;
   }
 
+  async findBySlug(slug: string, currentUser: AuthenticatedUser): Promise<OrganizationEntity> {
+    const org = await this.orgRepo.findBySlug(slug);
+    if (!org) {
+      throw new NotFoundError("Organization");
+    }
+
+    // Non-admins can only see their own organization
+    if (
+      org.id !== currentUser.organizationId &&
+      !currentUser.roles.includes(SystemRoles.SUPER_ADMIN)
+    ) {
+      throw new ForbiddenError();
+    }
+
+    return org;
+  }
+
   async findAll(
     query: ListOrganizationsQuery,
     params: PaginationParams,

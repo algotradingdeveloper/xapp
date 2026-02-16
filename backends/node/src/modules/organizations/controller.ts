@@ -9,6 +9,7 @@ import {
   patchOrganizationSchema,
   listOrganizationsQuerySchema,
   organizationIdParamSchema,
+  organizationSlugParamSchema,
 } from "./schema.js";
 
 export function registerOrganizationRoutes(
@@ -46,6 +47,18 @@ export function registerOrganizationRoutes(
 
     const result = await service.create(parsed.data, user);
     return reply.status(201).send(result);
+  });
+
+  // GET /organizations/by-slug/:slug
+  fastify.get(`${prefix}/by-slug/:slug`, async (request: FastifyRequest, reply: FastifyReply) => {
+    const user = await authenticate(request);
+    const paramsParsed = organizationSlugParamSchema.safeParse(request.params);
+    if (!paramsParsed.success) {
+      throw new ValidationError("Invalid path parameters");
+    }
+
+    const result = await service.findBySlug(paramsParsed.data.slug, user);
+    return reply.send(result);
   });
 
   // GET /organizations/:id

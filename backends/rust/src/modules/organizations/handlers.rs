@@ -7,7 +7,7 @@ use crate::core::auth::AuthenticatedUser;
 use crate::core::errors::AppError;
 use crate::core::pagination::PagedRequest;
 
-use super::dto::{CreateOrganizationRequest, UpdateOrganizationRequest};
+use super::dto::{CreateOrganizationRequest, PatchOrganizationRequest, UpdateOrganizationRequest};
 use super::service;
 
 /// GET /api/organizations
@@ -52,6 +52,30 @@ pub async fn update(
     body.validate()?;
     let id = path.into_inner();
     let org = service::update(pool.get_ref(), id, body.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(org))
+}
+
+/// PATCH /api/v1/organizations/{id}
+pub async fn patch(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+    path: web::Path<Uuid>,
+    body: web::Json<PatchOrganizationRequest>,
+) -> Result<HttpResponse, AppError> {
+    body.validate()?;
+    let id = path.into_inner();
+    let org = service::patch(pool.get_ref(), id, body.into_inner()).await?;
+    Ok(HttpResponse::Ok().json(org))
+}
+
+/// GET /api/v1/organizations/by-slug/{slug}
+pub async fn get_by_slug(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+    path: web::Path<String>,
+) -> Result<HttpResponse, AppError> {
+    let slug = path.into_inner();
+    let org = service::get_by_slug(pool.get_ref(), &slug).await?;
     Ok(HttpResponse::Ok().json(org))
 }
 

@@ -6,7 +6,8 @@ pub mod service;
 
 use actix_web::web;
 
-/// Configure user management routes under `/api/organizations/{org_id}/users`.
+/// Configure user management routes under `/api/organizations/{org_id}/users`
+/// and top-level `/api/v1/users` sub-resource routes.
 pub fn configure(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/api/organizations/{org_id}/users")
@@ -20,5 +21,12 @@ pub fn configure(cfg: &mut web::ServiceConfig) {
                 "/{user_id}/roles/{role_id}",
                 web::delete().to(handlers::remove_role),
             ),
+    );
+    cfg.service(
+        web::scope("/api/v1/users")
+            .route("/{id}/devices", web::get().to(handlers::get_user_devices))
+            .route("/{id}/api-keys", web::get().to(handlers::get_user_api_keys))
+            .route("/{id}/activate", web::post().to(handlers::activate))
+            .route("/{id}/deactivate", web::post().to(handlers::deactivate)),
     );
 }

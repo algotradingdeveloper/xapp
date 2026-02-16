@@ -12,6 +12,7 @@ import {
   assignRoleSchema,
   deactivateUserSchema,
 } from "./schema.js";
+import { paginationQuerySchema } from "../../shared/schemas.js";
 import { z } from "zod";
 
 export function registerUserRoutes(
@@ -187,5 +188,47 @@ export function registerUserRoutes(
 
     await service.removeRole(paramsParsed.data.id, paramsParsed.data.roleId);
     return reply.status(204).send();
+  });
+
+  // GET /users/:id/devices
+  fastify.get(`${prefix}/:id/devices`, async (request: FastifyRequest, reply: FastifyReply) => {
+    await authenticate(request);
+    const paramsParsed = userIdParamSchema.safeParse(request.params);
+    if (!paramsParsed.success) {
+      throw new ValidationError("Invalid path parameters");
+    }
+
+    const queryParsed = paginationQuerySchema.safeParse(request.query);
+    if (!queryParsed.success) {
+      throw new ValidationError("Invalid query parameters", queryParsed.error.issues.map((i) => ({
+        field: i.path.join("."),
+        message: i.message,
+      })));
+    }
+
+    const params = parsePagination(queryParsed.data);
+    const result = await service.getUserDevices(paramsParsed.data.id, params);
+    return reply.send(result);
+  });
+
+  // GET /users/:id/api-keys
+  fastify.get(`${prefix}/:id/api-keys`, async (request: FastifyRequest, reply: FastifyReply) => {
+    await authenticate(request);
+    const paramsParsed = userIdParamSchema.safeParse(request.params);
+    if (!paramsParsed.success) {
+      throw new ValidationError("Invalid path parameters");
+    }
+
+    const queryParsed = paginationQuerySchema.safeParse(request.query);
+    if (!queryParsed.success) {
+      throw new ValidationError("Invalid query parameters", queryParsed.error.issues.map((i) => ({
+        field: i.path.join("."),
+        message: i.message,
+      })));
+    }
+
+    const params = parsePagination(queryParsed.data);
+    const result = await service.getUserApiKeys(paramsParsed.data.id, params);
+    return reply.send(result);
   });
 }

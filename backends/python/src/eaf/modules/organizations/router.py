@@ -12,6 +12,7 @@ from eaf.modules.organizations.repository import OrganizationRepository
 from eaf.modules.organizations.schemas import (
     CreateOrganizationRequest,
     OrganizationResponse,
+    PatchOrganizationRequest,
     UpdateOrganizationRequest,
 )
 from eaf.modules.organizations.service import OrganizationService
@@ -40,6 +41,20 @@ async def list_organizations(
     items, total = await service.list(page=page, page_size=page_size, search=search)
     dtos = [OrganizationResponse.model_validate(o, from_attributes=True) for o in items]
     return PagedResponse[OrganizationResponse].create(dtos, page, page_size, total)
+
+
+# ── Get by slug ───────────────────────────────────────────────────────────
+
+
+@router.get("/by-slug/{slug}", response_model=OrganizationResponse)
+async def get_organization_by_slug(
+    slug: str,
+    _user: AuthenticatedUser,
+    service: OrganizationService = Depends(_get_service),
+) -> OrganizationResponse:
+    """Get a single organization by its unique slug."""
+    org = await service.get_by_slug(slug)
+    return OrganizationResponse.model_validate(org, from_attributes=True)
 
 
 # ── Get by ID ─────────────────────────────────────────────────────────────
@@ -82,6 +97,21 @@ async def update_organization(
 ) -> OrganizationResponse:
     """Update an existing organization."""
     org = await service.update(org_id, body)
+    return OrganizationResponse.model_validate(org, from_attributes=True)
+
+
+# ── Partial Update ───────────────────────────────────────────────────────
+
+
+@router.patch("/{org_id}", response_model=OrganizationResponse)
+async def patch_organization(
+    org_id: UUID,
+    body: PatchOrganizationRequest,
+    _user: AuthenticatedUser = Depends(require_permission(Permissions.Organizations.UPDATE)),
+    service: OrganizationService = Depends(_get_service),
+) -> OrganizationResponse:
+    """Partially update an organization (only provided fields are changed)."""
+    org = await service.patch(org_id, body)
     return OrganizationResponse.model_validate(org, from_attributes=True)
 
 

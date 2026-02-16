@@ -11,6 +11,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   mfaVerifySchema,
+  mfaDisableSchema,
   updateProfileSchema,
 } from "./schema.js";
 
@@ -120,20 +121,16 @@ export function registerIdentityRoutes(
     return reply.send(result);
   });
 
-  // POST /auth/mfa/setup (stub)
+  // POST /auth/mfa/setup
   fastify.post(`${prefix}/mfa/setup`, async (request: FastifyRequest, reply: FastifyReply) => {
-    await authenticate(request);
-    // TODO: Implement TOTP setup
-    return reply.send({
-      secret: "PLACEHOLDER",
-      provisioningUri: "otpauth://totp/EAF:user@example.com?secret=PLACEHOLDER&issuer=EAF",
-      qrCode: "data:image/png;base64,...",
-      recoveryCodes: [],
-    });
+    const user = await authenticate(request);
+    const result = await service.setupMfa(user.id);
+    return reply.send(result);
   });
 
-  // POST /auth/mfa/verify (stub)
+  // POST /auth/mfa/verify
   fastify.post(`${prefix}/mfa/verify`, async (request: FastifyRequest, reply: FastifyReply) => {
+    const user = await authenticate(request);
     const parsed = mfaVerifySchema.safeParse(request.body);
     if (!parsed.success) {
       throw new ValidationError("Validation failed", parsed.error.issues.map((i) => ({
@@ -142,15 +139,23 @@ export function registerIdentityRoutes(
       })));
     }
 
-    // TODO: Implement MFA verification
-    return reply.send({ mfaEnabled: true, message: "MFA has been successfully enabled." });
+    const result = await service.verifyMfaSetup(user.id, parsed.data.code);
+    return reply.send(result);
   });
 
-  // POST /auth/mfa/disable (stub)
+  // POST /auth/mfa/disable
   fastify.post(`${prefix}/mfa/disable`, async (request: FastifyRequest, reply: FastifyReply) => {
-    await authenticate(request);
-    // TODO: Implement MFA disable
-    return reply.send({ mfaEnabled: false, message: "MFA has been disabled." });
+    const user = await authenticate(request);
+    const parsed = mfaDisableSchema.safeParse(request.body);
+    if (!parsed.success) {
+      throw new ValidationError("Validation failed", parsed.error.issues.map((i) => ({
+        field: i.path.join("."),
+        message: i.message,
+      })));
+    }
+
+    const result = await service.disableMfa(user.id, parsed.data.code);
+    return reply.send(result);
   });
 
   // GET /auth/me

@@ -99,6 +99,10 @@ async fn main() -> std::io::Result<()> {
             .route("/ready", web::get().to(ready))
             // Auth endpoints (register, login, refresh, forgot/reset are public)
             .configure(modules::identity::configure)
+            // Well-known discovery endpoints (public)
+            .configure(modules::oauth::configure_well_known)
+            // OAuth endpoints (public -- stubs for now)
+            .configure(modules::oauth::configure_oauth)
             // --------------- Protected routes (JWT required) ---------------
             .service(
                 web::scope("")

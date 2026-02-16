@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EAF.Desktop.ViewModels"
+             x:Class="EAF.Desktop.Views.DashboardView"
+             x:DataType="vm:DashboardViewModel">
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0" Spacing="24">
+
+            <!-- Header -->
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding WelcomeMessage}"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="#111827" />
+                <TextBlock Text="Here is an overview of your organization."
+                           FontSize="13"
+                           Foreground="#6B7280" />
+            </StackPanel>
+
+            <!-- Error -->
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="#DC2626"
+                       FontSize="13"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       TextWrapping="Wrap" />
+
+            <!-- Loading Indicator -->
+            <StackPanel Orientation="Horizontal"
+                        Spacing="8"
+                        IsVisible="{Binding IsLoading}">
+                <ProgressBar IsIndeterminate="True"
+                             Width="120"
+                             Height="4" />
+                <TextBlock Text="Loading stats..."
+                           FontSize="13"
+                           Foreground="#6B7280"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Stats Cards Grid -->
+            <UniformGrid Columns="4" Rows="1">
+                <!-- Users Card -->
+                <Border Background="White"
+                        BorderBrush="#E5E7EB"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        Margin="0,0,12,0"
+                        BoxShadow="0 1 3 0 #1A000000">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Users"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#6B7280" />
+                        <TextBlock Text="{Binding UserCount}"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   Foreground="#111827" />
+                        <Button Content="View Users"
+                                Command="{Binding GoToUsersCommand}"
+                                FontSize="12"
+                                Padding="8,4"
+                                HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Organizations Card -->
+                <Border Background="White"
+                        BorderBrush="#E5E7EB"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        Margin="0,0,12,0"
+                        BoxShadow="0 1 3 0 #1A000000">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Organizations"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#6B7280" />
+                        <TextBlock Text="{Binding OrganizationCount}"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   Foreground="#111827" />
+                        <Button Content="View Organizations"
+                                Command="{Binding GoToOrganizationsCommand}"
+                                FontSize="12"
+                                Padding="8,4"
+                                HorizontalAlignment="Left" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Teams Card -->
+                <Border Background="White"
+                        BorderBrush="#E5E7EB"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        Margin="0,0,12,0"
+                        BoxShadow="0 1 3 0 #1A000000">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Teams"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#6B7280" />
+                        <TextBlock Text="{Binding TeamCount}"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   Foreground="#111827" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Devices Card -->
+                <Border Background="White"
+                        BorderBrush="#E5E7EB"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="20"
+                        BoxShadow="0 1 3 0 #1A000000">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Devices"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#6B7280" />
+                        <TextBlock Text="{Binding DeviceCount}"
+                                   FontSize="28"
+                                   FontWeight="Bold"
+                                   Foreground="#111827" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Quick Actions -->
+            <StackPanel Spacing="8">
+                <TextBlock Text="Quick Actions"
+                           FontSize="16"
+                           FontWeight="SemiBold"
+                           Foreground="#111827" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Manage Users"
+                            Command="{Binding GoToUsersCommand}"
+                            Padding="16,8" />
+                    <Button Content="Manage Organizations"
+                            Command="{Binding GoToOrganizationsCommand}"
+                            Padding="16,8" />
+                    <Button Content="Refresh Stats"
+                            Command="{Binding LoadStatsCommand}"
+                            Padding="16,8" />
+                </StackPanel>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -15,6 +15,21 @@
         <vm:MainWindowViewModel />
     </Design.DataContext>
 
+    <Window.DataTemplates>
+        <DataTemplate DataType="vm:LoginViewModel">
+            <views:LoginView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:DashboardViewModel">
+            <views:DashboardView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:UsersViewModel">
+            <views:UsersView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:OrganizationsViewModel">
+            <views:OrganizationsView />
+        </DataTemplate>
+    </Window.DataTemplates>
+
     <DockPanel>
         <!-- Status Bar -->
         <Border DockPanel.Dock="Bottom"
@@ -30,10 +45,10 @@
         <!-- Main Content -->
         <Panel>
             <!-- Login View (shown when not authenticated) -->
-            <views:LoginView IsVisible="{Binding !IsAuthenticated}"
-                             DataContext="{Binding CurrentView}" />
+            <ContentControl Content="{Binding CurrentView}"
+                            IsVisible="{Binding !IsAuthenticated}" />
 
-            <!-- Dashboard Shell (shown when authenticated) -->
+            <!-- Authenticated Shell (shown when authenticated) -->
             <DockPanel IsVisible="{Binding IsAuthenticated}">
                 <!-- Sidebar -->
                 <Border DockPanel.Dock="Left"
@@ -94,11 +109,7 @@
                 <!-- Content Area -->
                 <Border Background="#F9FAFB"
                         Padding="32">
-                    <TextBlock Text="Welcome to EAF Desktop"
-                               FontSize="20"
-                               FontWeight="SemiBold"
-                               Foreground="#111827"
-                               VerticalAlignment="Top" />
+                    <ContentControl Content="{Binding CurrentView}" />
                 </Border>
             </DockPanel>
         </Panel>

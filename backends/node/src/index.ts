@@ -39,6 +39,10 @@ import { registerTeamRoutes } from "./modules/teams/controller.js";
 import { registerDeviceRoutes } from "./modules/devices/controller.js";
 import { registerRoleRoutes } from "./modules/roles/controller.js";
 import { registerApiKeyRoutes } from "./modules/api-keys/controller.js";
+import { registerOAuthRoutes } from "./modules/oauth/controller.js";
+
+// Middleware
+import { tenantPlugin } from "./core/tenant.js";
 
 const startedAt = new Date();
 
@@ -122,6 +126,12 @@ async function main(): Promise<void> {
   });
 
   // ──────────────────────────────────────────────
+  // Tenant resolution middleware
+  // ──────────────────────────────────────────────
+
+  await fastify.register(tenantPlugin);
+
+  // ──────────────────────────────────────────────
   // Health endpoints (no auth)
   // ──────────────────────────────────────────────
 
@@ -201,7 +211,7 @@ async function main(): Promise<void> {
     tokenService,
   );
   const orgService = new OrganizationService(orgRepo);
-  const userService = new UserService(userRepo, userRoleRepo, roleRepo);
+  const userService = new UserService(userRepo, userRoleRepo, roleRepo, deviceRepo, apiKeyRepo);
   const teamService = new TeamService(teamRepo, teamMemberRepo, userRepo);
   const deviceService = new DeviceService(deviceRepo);
   const roleService = new RoleService(roleRepo, permissionRepo, rolePermissionRepo);
@@ -218,6 +228,7 @@ async function main(): Promise<void> {
   registerDeviceRoutes(fastify, deviceService);
   registerRoleRoutes(fastify, roleService);
   registerApiKeyRoutes(fastify, apiKeyService);
+  registerOAuthRoutes(fastify);
 
   // ──────────────────────────────────────────────
   // Graceful shutdown

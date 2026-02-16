@@ -93,3 +93,47 @@ pub async fn remove_role(
     service::remove_role(pool.get_ref(), org_id, user_id, role_id).await?;
     Ok(HttpResponse::NoContent().finish())
 }
+
+/// GET /api/v1/users/{id}/devices
+pub async fn get_user_devices(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+    path: web::Path<Uuid>,
+) -> Result<HttpResponse, AppError> {
+    let user_id = path.into_inner();
+    let devices = service::list_devices_for_user(pool.get_ref(), user_id).await?;
+    Ok(HttpResponse::Ok().json(devices))
+}
+
+/// GET /api/v1/users/{id}/api-keys
+pub async fn get_user_api_keys(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+    path: web::Path<Uuid>,
+) -> Result<HttpResponse, AppError> {
+    let user_id = path.into_inner();
+    let keys = service::list_api_keys_for_user(pool.get_ref(), user_id).await?;
+    Ok(HttpResponse::Ok().json(keys))
+}
+
+/// POST /api/v1/users/{id}/activate
+pub async fn activate(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+    path: web::Path<Uuid>,
+) -> Result<HttpResponse, AppError> {
+    let user_id = path.into_inner();
+    let user = service::activate(pool.get_ref(), user_id).await?;
+    Ok(HttpResponse::Ok().json(user))
+}
+
+/// POST /api/v1/users/{id}/deactivate
+pub async fn deactivate(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+    path: web::Path<Uuid>,
+) -> Result<HttpResponse, AppError> {
+    let user_id = path.into_inner();
+    let user = service::deactivate(pool.get_ref(), user_id).await?;
+    Ok(HttpResponse::Ok().json(user))
+}

@@ -5,7 +5,11 @@ import { paginatedResult, type PaginationParams, type PaginatedResponse } from "
 import type { AuthenticatedUser } from "../../core/auth.js";
 import { UserRepository } from "./repository.js";
 import { UserRoleRepository, RoleRepository } from "../roles/repository.js";
+import { DeviceRepository } from "../devices/repository.js";
+import { ApiKeyRepository } from "../api-keys/repository.js";
 import { UserEntity } from "./entity.js";
+import type { DeviceEntity } from "../devices/entity.js";
+import type { ApiKeyEntity } from "../api-keys/entity.js";
 import type {
   CreateUserInput,
   UpdateUserInput,
@@ -19,6 +23,8 @@ export class UserService {
     private readonly userRepo: UserRepository,
     private readonly userRoleRepo: UserRoleRepository,
     private readonly roleRepo: RoleRepository,
+    private readonly deviceRepo?: DeviceRepository,
+    private readonly apiKeyRepo?: ApiKeyRepository,
   ) {}
 
   async create(
@@ -185,5 +191,29 @@ export class UserService {
       throw new NotFoundError("Role assignment");
     }
     await this.roleRepo.decrementUserCount(roleId);
+  }
+
+  async getUserDevices(
+    userId: string,
+    params: PaginationParams,
+  ): Promise<PaginatedResponse<DeviceEntity>> {
+    await this.findById(userId);
+    if (!this.deviceRepo) {
+      throw new Error("DeviceRepository is not configured");
+    }
+    const [data, total] = await this.deviceRepo.findByUser(userId, params);
+    return paginatedResult(data, total, params);
+  }
+
+  async getUserApiKeys(
+    userId: string,
+    params: PaginationParams,
+  ): Promise<PaginatedResponse<ApiKeyEntity>> {
+    await this.findById(userId);
+    if (!this.apiKeyRepo) {
+      throw new Error("ApiKeyRepository is not configured");
+    }
+    const [data, total] = await this.apiKeyRepo.findByUser(userId, params);
+    return paginatedResult(data, total, params);
   }
 }

@@ -20,6 +20,11 @@ const navItems = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/users", label: "Users" },
   { href: "/organizations", label: "Organizations" },
+  { href: "/teams", label: "Teams" },
+  { href: "/devices", label: "Devices" },
+  { href: "/roles", label: "Roles" },
+  { href: "/api-keys", label: "API Keys" },
+  { href: "/profile", label: "Profile" },
 ];
 
 export default function DashboardLayout({

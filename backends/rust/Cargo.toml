@@ -33,6 +33,12 @@ sqlx = { version = "0.8", features = [
 jsonwebtoken = "9"
 argon2 = "0.5"
 
+# Cryptography
+sha2 = "0.10"
+
+# TOTP / MFA
+totp-rs = { version = "5", features = ["gen_secret"] }
+
 # Cache
 redis = { version = "0.27", features = ["tokio-comp", "connection-manager"] }
 

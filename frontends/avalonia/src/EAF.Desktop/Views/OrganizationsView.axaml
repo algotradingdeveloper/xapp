@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EAF.Desktop.ViewModels"
+             x:Class="EAF.Desktop.Views.OrganizationsView"
+             x:DataType="vm:OrganizationsViewModel">
+
+    <DockPanel>
+
+        <!-- Header -->
+        <StackPanel DockPanel.Dock="Top" Spacing="16" Margin="0,0,0,16">
+            <DockPanel>
+                <Button Content="Back to Dashboard"
+                        Command="{Binding GoBackCommand}"
+                        DockPanel.Dock="Left"
+                        Padding="12,6"
+                        FontSize="12" />
+                <TextBlock Text="Organizations"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="#111827"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0" />
+            </DockPanel>
+
+            <!-- Search Bar -->
+            <DockPanel>
+                <Button Content="Search"
+                        Command="{Binding SearchCommand}"
+                        DockPanel.Dock="Right"
+                        Padding="16,8"
+                        Margin="8,0,0,0" />
+                <TextBox Text="{Binding SearchQuery}"
+                         Watermark="Search organizations by name..."
+                         FontSize="13" />
+            </DockPanel>
+
+            <!-- Error -->
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="#DC2626"
+                       FontSize="13"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       TextWrapping="Wrap" />
+
+            <!-- Loading -->
+            <ProgressBar IsIndeterminate="True"
+                         Height="4"
+                         IsVisible="{Binding IsLoading}" />
+        </StackPanel>
+
+        <!-- Pagination Footer -->
+        <Border DockPanel.Dock="Bottom"
+                Padding="0,12,0,0"
+                Margin="0,16,0,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left"
+                           FontSize="13"
+                           Foreground="#6B7280"
+                           VerticalAlignment="Center">
+                    <TextBlock.Text>
+                        <MultiBinding StringFormat="Page {0} of {1} ({2} total organizations)">
+                            <Binding Path="CurrentPage" />
+                            <Binding Path="TotalPages" />
+                            <Binding Path="TotalCount" />
+                        </MultiBinding>
+                    </TextBlock.Text>
+                </TextBlock>
+
+                <StackPanel DockPanel.Dock="Right"
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            HorizontalAlignment="Right">
+                    <Button Content="Previous"
+                            Command="{Binding PreviousPageCommand}"
+                            IsEnabled="{Binding HasPreviousPage}"
+                            Padding="12,6"
+                            FontSize="12" />
+                    <Button Content="Next"
+                            Command="{Binding NextPageCommand}"
+                            IsEnabled="{Binding HasNextPage}"
+                            Padding="12,6"
+                            FontSize="12" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Organizations DataGrid -->
+        <DataGrid ItemsSource="{Binding Organizations}"
+                  IsReadOnly="True"
+                  AutoGenerateColumns="False"
+                  GridLinesVisibility="Horizontal"
+                  BorderBrush="#E5E7EB"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  CanUserResizeColumns="True"
+                  CanUserSortColumns="True"
+                  HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Name"
+                                    Binding="{Binding Name}"
+                                    Width="180" />
+                <DataGridTextColumn Header="Display Name"
+                                    Binding="{Binding DisplayName}"
+                                    Width="200" />
+                <DataGridTextColumn Header="Slug"
+                                    Binding="{Binding Slug}"
+                                    Width="140" />
+                <DataGridTextColumn Header="Tier"
+                                    Binding="{Binding SubscriptionTier}"
+                                    Width="100" />
+                <DataGridCheckBoxColumn Header="Active"
+                                        Binding="{Binding IsActive}"
+                                        Width="70" />
+                <DataGridTextColumn Header="Max Users"
+                                    Binding="{Binding MaxUsers}"
+                                    Width="90" />
+                <DataGridTextColumn Header="Max Teams"
+                                    Binding="{Binding MaxTeams}"
+                                    Width="90" />
+                <DataGridTextColumn Header="Created"
+                                    Binding="{Binding CreatedAt, StringFormat=\{0:yyyy-MM-dd\}}"
+                                    Width="110" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+    </DockPanel>
+
+</UserControl>

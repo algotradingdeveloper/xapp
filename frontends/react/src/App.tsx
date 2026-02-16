@@ -3,9 +3,15 @@ import { useAuthStore } from "@eaf/react-ui-kit";
 import { AuthLayout } from "./layouts/AuthLayout";
 import { DashboardLayout } from "./layouts/DashboardLayout";
 import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { UsersPage } from "./pages/UsersPage";
 import { OrganizationsPage } from "./pages/OrganizationsPage";
+import { TeamsPage } from "./pages/TeamsPage";
+import { DevicesPage } from "./pages/DevicesPage";
+import { RolesPage } from "./pages/RolesPage";
+import { ApiKeysPage } from "./pages/ApiKeysPage";
+import { ProfilePage } from "./pages/ProfilePage";
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -35,6 +41,7 @@ export function App() {
         }
       >
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
 
       {/* Dashboard routes */}
@@ -48,6 +55,11 @@ export function App() {
         <Route path="/dashboard" element={<DashboardPage />} />
         <Route path="/users" element={<UsersPage />} />
         <Route path="/organizations" element={<OrganizationsPage />} />
+        <Route path="/teams" element={<TeamsPage />} />
+        <Route path="/devices" element={<DevicesPage />} />
+        <Route path="/roles" element={<RolesPage />} />
+        <Route path="/api-keys" element={<ApiKeysPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
 
       {/* Catch-all redirect */}

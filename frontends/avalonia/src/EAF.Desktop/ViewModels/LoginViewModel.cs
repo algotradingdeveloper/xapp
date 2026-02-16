@@ -1,12 +1,17 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using EAF.ApiClient;
+using EAF.Desktop.Services;
 
 namespace EAF.Desktop.ViewModels;
 
 public partial class LoginViewModel : ObservableValidator
 {
-    public event EventHandler? LoginSucceeded;
+    /// <summary>
+    /// Raised when login succeeds, passing the authenticated desktop client.
+    /// </summary>
+    public event EventHandler<EafDesktopClient>? LoginSucceeded;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
@@ -26,10 +31,12 @@ public partial class LoginViewModel : ObservableValidator
     private bool _isLoading;
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoginCommand))]
     private string _apiBaseUrl = "http://localhost:5000";
 
     private bool CanLogin => !string.IsNullOrWhiteSpace(Email)
                              && !string.IsNullOrWhiteSpace(Password)
+                             && !string.IsNullOrWhiteSpace(ApiBaseUrl)
                              && !IsLoading;
 
     [RelayCommand(CanExecute = nameof(CanLogin))]
@@ -44,26 +51,50 @@ public partial class LoginViewModel : ObservableValidator
         IsLoading = true;
         ErrorMessage = null;
 
+        EafDesktopClient? client = null;
         try
         {
-            // TODO: Call EAF.ApiClient to authenticate
-            // For now, simulate a network call
-            await Task.Delay(1000);
+            client = new EafDesktopClient(ApiBaseUrl);
+            var response = await client.LoginAsync(Email, Password);
 
-            // Simulate successful login
-            LoginSucceeded?.Invoke(this, EventArgs.Empty);
+            if (response.MfaRequired)
+            {
+                client.Dispose();
+                ErrorMessage = "MFA is required. MFA support is not yet implemented in the desktop client.";
+                return;
+            }
+
+            LoginSucceeded?.Invoke(this, client);
+        }
+        catch (EafApiException ex)
+        {
+            client?.Dispose();
+            ErrorMessage = ex.ErrorCode is not null
+                ? $"Login failed: {ex.Message} ({ex.ErrorCode})"
+                : $"Login failed: {ex.Message}";
         }
         catch (HttpRequestException ex)
         {
+            client?.Dispose();
             ErrorMessage = $"Connection failed: {ex.Message}";
         }
         catch (Exception ex)
         {
-            ErrorMessage = $"Login failed: {ex.Message}";
+            client?.Dispose();
+            ErrorMessage = $"Unexpected error: {ex.Message}";
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>
+    /// Resets the form fields and error state, preparing for a new login attempt.
+    /// </summary>
+    public void Reset()
+    {
+        Password = string.Empty;
+        ErrorMessage = null;
     }
 }

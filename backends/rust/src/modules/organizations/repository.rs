@@ -60,6 +60,23 @@ pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Organization>,
     Ok(org)
 }
 
+/// Find an organization by slug.
+pub async fn find_by_slug(pool: &PgPool, slug: &str) -> Result<Option<Organization>, AppError> {
+    let org = sqlx::query_as::<_, Organization>(
+        r#"
+        SELECT id, name, slug, display_name, is_active, subscription_tier,
+               max_users, max_teams, created_at, updated_at
+        FROM organizations
+        WHERE slug = $1
+        "#,
+    )
+    .bind(slug)
+    .fetch_optional(pool)
+    .await?;
+
+    Ok(org)
+}
+
 /// Check if a slug is already taken.
 pub async fn slug_exists(pool: &PgPool, slug: &str) -> Result<bool, AppError> {
     let row: (bool,) =

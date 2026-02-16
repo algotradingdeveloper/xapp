@@ -50,6 +50,9 @@ pub struct UpdateOrganizationRequest {
     pub max_teams: Option<i32>,
 }
 
+/// PATCH request -- same as update but used for partial updates.
+pub type PatchOrganizationRequest = UpdateOrganizationRequest;
+
 lazy_static_slug_regex!();
 
 // We use a simple `once_cell` approach for the regex since `validator` requires

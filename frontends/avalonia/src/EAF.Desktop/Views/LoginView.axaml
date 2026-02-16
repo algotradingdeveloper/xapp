@@ -87,14 +87,22 @@
                                TextWrapping="Wrap" />
 
                     <!-- Login Button -->
-                    <Button Content="{Binding IsLoading, Converter={x:Static BoolConverters.Or}, ConverterParameter=Signing in...|Sign In}"
-                            Command="{Binding LoginCommand}"
+                    <Button Command="{Binding LoginCommand}"
                             IsEnabled="{Binding !IsLoading}"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
                             Padding="0,10"
                             FontWeight="Medium"
-                            Classes="accent" />
+                            Classes="accent">
+                        <Panel>
+                            <TextBlock Text="Sign In"
+                                       IsVisible="{Binding !IsLoading}"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Signing in..."
+                                       IsVisible="{Binding IsLoading}"
+                                       HorizontalAlignment="Center" />
+                        </Panel>
+                    </Button>
                 </StackPanel>
             </Border>
         </StackPanel>

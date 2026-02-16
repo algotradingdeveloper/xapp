@@ -100,6 +100,14 @@ pub async fn delete(pool: &PgPool, role_id: Uuid) -> Result<(), AppError> {
     repository::delete_role(pool, role_id).await
 }
 
+/// List all system permissions (standalone endpoint).
+pub async fn list_all_permissions(
+    pool: &PgPool,
+) -> Result<Vec<PermissionResponse>, AppError> {
+    let perms = repository::list_all_permissions(pool).await?;
+    Ok(perms.iter().map(perm_to_response).collect())
+}
+
 /// List permissions for a role.
 pub async fn list_permissions(
     pool: &PgPool,

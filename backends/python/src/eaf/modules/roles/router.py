@@ -21,6 +21,7 @@ from eaf.shared.constants import Permissions
 from eaf.shared.schemas import MessageResponse
 
 router = APIRouter(prefix="/api/v1/roles", tags=["roles"])
+permissions_router = APIRouter(prefix="/api/v1/permissions", tags=["permissions"])
 
 
 def _get_service(session: DbSession) -> RoleService:
@@ -143,5 +144,21 @@ async def list_permissions(
     page_size: int = Query(default=100, ge=1, le=500),
 ) -> PagedResponse[PermissionResponse]:
     """List all available permissions, optionally filtered by module."""
+    items, total = await service.list_permissions(module=module, page=page, page_size=page_size)
+    return PagedResponse[PermissionResponse].create(items, page, page_size, total)
+
+
+# ── Standalone permissions endpoint ──────────────────────────────────────
+
+
+@permissions_router.get("", response_model=PagedResponse[PermissionResponse])
+async def list_all_permissions(
+    _user: AuthenticatedUser,
+    service: RoleService = Depends(_get_service),
+    module: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=100, ge=1, le=500),
+) -> PagedResponse[PermissionResponse]:
+    """List all system permissions, optionally filtered by module."""
     items, total = await service.list_permissions(module=module, page=page, page_size=page_size)
     return PagedResponse[PermissionResponse].create(items, page, page_size, total)

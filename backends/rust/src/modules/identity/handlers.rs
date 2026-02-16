@@ -116,11 +116,28 @@ pub async fn mfa_setup(
 
 /// POST /api/auth/mfa/verify
 pub async fn mfa_verify(
-    _pool: web::Data<PgPool>,
+    pool: web::Data<PgPool>,
+    jwt_config: web::Data<JwtConfig>,
     body: web::Json<MfaVerifyRequest>,
 ) -> Result<HttpResponse, AppError> {
     body.validate()?;
-    // In production, validate the TOTP code against the stored secret and
-    // issue tokens. For the skeleton we return MfaInvalid as a placeholder.
-    Err(AppError::MfaInvalid)
+
+    // Parse the MFA token to extract the user ID.
+    // In the login flow, mfa_token is issued as a UUID string representing the
+    // user who needs to complete MFA. A production system would use a signed
+    // temporary token; here we parse the embedded user ID.
+    let user_id: uuid::Uuid = body
+        .mfa_token
+        .parse()
+        .map_err(|_| AppError::TokenInvalid("Invalid MFA token".into()))?;
+
+    let token = service::verify_mfa(
+        pool.get_ref(),
+        user_id,
+        &body.code,
+        jwt_config.get_ref(),
+    )
+    .await?;
+
+    Ok(HttpResponse::Ok().json(token))
 }

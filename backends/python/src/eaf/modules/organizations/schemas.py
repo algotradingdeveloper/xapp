@@ -31,6 +31,17 @@ class UpdateOrganizationRequest(BaseModel):
     settings: dict[str, Any] | None = None
 
 
+class PatchOrganizationRequest(BaseModel):
+    """Request to partially update an organization (only provided fields are changed)."""
+
+    name: str | None = Field(default=None, min_length=2, max_length=200)
+    display_name: str | None = Field(default=None, min_length=2, max_length=200)
+    subscription_tier: str | None = None
+    max_users: int | None = Field(default=None, ge=1, le=100_000)
+    max_teams: int | None = Field(default=None, ge=1, le=10_000)
+    settings: dict[str, Any] | None = None
+
+
 class OrganizationResponse(BaseModel):
     """Organization response DTO."""
 

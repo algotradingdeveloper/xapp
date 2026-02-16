@@ -60,6 +60,10 @@ export const organizationIdParamSchema = z.object({
   id: uuidSchema,
 });
 
+export const organizationSlugParamSchema = z.object({
+  slug: slugSchema,
+});
+
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 export type PatchOrganizationInput = z.infer<typeof patchOrganizationSchema>;

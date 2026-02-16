@@ -26,6 +26,7 @@
     "fastify": "^5.0.0",
     "ioredis": "^5.4.1",
     "nats": "^2.28.0",
+    "otpauth": "^9.0.0",
     "pg": "^8.13.0",
     "pino": "^9.5.0",
     "reflect-metadata": "^0.2.2",

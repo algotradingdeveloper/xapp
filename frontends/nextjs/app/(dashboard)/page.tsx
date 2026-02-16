@@ -5,17 +5,54 @@ import {
   CardHeader,
   CardTitle,
   CardContent,
+  Spinner,
   useAuthStore,
+  useApiQuery,
+  type PagedResponse,
+  type User,
+  type Organization,
+  type Team,
+  type Device,
 } from "@eaf/react-ui-kit";
 
 export default function DashboardPage() {
   const user = useAuthStore((s) => s.user);
 
+  const { data: usersData, isLoading: usersLoading } =
+    useApiQuery<PagedResponse<User>>(["dashboard-users"], "/api/v1/users?page=1&pageSize=1");
+
+  const { data: orgsData, isLoading: orgsLoading } =
+    useApiQuery<PagedResponse<Organization>>(["dashboard-orgs"], "/api/v1/organizations?page=1&pageSize=1");
+
+  const { data: teamsData, isLoading: teamsLoading } =
+    useApiQuery<PagedResponse<Team>>(["dashboard-teams"], "/api/v1/teams?page=1&pageSize=1");
+
+  const { data: devicesData, isLoading: devicesLoading } =
+    useApiQuery<PagedResponse<Device>>(["dashboard-devices"], "/api/v1/devices?page=1&pageSize=1");
+
+  const anyLoading = usersLoading || orgsLoading || teamsLoading || devicesLoading;
+
   const stats = [
-    { label: "Total Users", value: "--", description: "Across all organizations" },
-    { label: "Organizations", value: "--", description: "Active tenants" },
-    { label: "Teams", value: "--", description: "Active teams" },
-    { label: "API Keys", value: "--", description: "Active keys" },
+    {
+      label: "Total Users",
+      value: usersData?.totalCount ?? "--",
+      description: "Across all organizations",
+    },
+    {
+      label: "Organizations",
+      value: orgsData?.totalCount ?? "--",
+      description: "Active tenants",
+    },
+    {
+      label: "Teams",
+      value: teamsData?.totalCount ?? "--",
+      description: "Active teams",
+    },
+    {
+      label: "Devices",
+      value: devicesData?.totalCount ?? "--",
+      description: "Registered devices",
+    },
   ];
 
   return (
@@ -38,7 +75,11 @@ export default function DashboardPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
+              {anyLoading ? (
+                <Spinner size="sm" />
+              ) : (
+                <div className="text-2xl font-bold text-gray-900">{stat.value}</div>
+              )}
               <p className="mt-1 text-xs text-gray-500">{stat.description}</p>
             </CardContent>
           </Card>
@@ -51,7 +92,8 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           <p className="text-sm text-gray-500">
-            No recent activity to display.
+            No recent activity to display. Activity will appear here once the
+            system is connected to the API backend.
           </p>
         </CardContent>
       </Card>

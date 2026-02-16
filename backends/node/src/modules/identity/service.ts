@@ -7,7 +7,14 @@ import {
   UnauthorizedError,
   ForbiddenError,
   TokenInvalidError,
+  MfaInvalidError,
 } from "../../core/errors.js";
+import {
+  generateSecret,
+  generateTotpUri,
+  verifyTotp,
+  generateRecoveryCodes,
+} from "../../core/mfa.js";
 import { UserRepository } from "../users/repository.js";
 import { RefreshTokenRepository } from "./repository.js";
 import { OrganizationRepository } from "../organizations/repository.js";
@@ -310,5 +317,129 @@ export class IdentityService {
     return {
       message: "Password has been reset successfully. Please login with your new password.",
     };
+  }
+
+  // ──────────────────────────────────────────────
+  // MFA
+  // ──────────────────────────────────────────────
+
+  async setupMfa(userId: string): Promise<{
+    secret: string;
+    provisioningUri: string;
+    recoveryCodes: string[];
+  }> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError("User", userId);
+    }
+
+    if (user.mfaEnabled) {
+      throw new ConflictError("MFA is already enabled for this account");
+    }
+
+    const secret = generateSecret();
+    const provisioningUri = generateTotpUri(secret, user.email, "EAF");
+    const recoveryCodes = generateRecoveryCodes();
+
+    // Store secret and recovery codes but keep MFA disabled until verified
+    const hashedCodes = recoveryCodes.map((code) =>
+      crypto.createHash("sha256").update(code).digest("hex"),
+    );
+
+    await this.userRepo.update(userId, {
+      mfaSecret: secret,
+      mfaRecoveryCodes: hashedCodes,
+    });
+
+    return {
+      secret,
+      provisioningUri,
+      recoveryCodes,
+    };
+  }
+
+  async verifyMfaSetup(userId: string, code: string): Promise<{ mfaEnabled: boolean; message: string }> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError("User", userId);
+    }
+
+    if (user.mfaEnabled) {
+      throw new ConflictError("MFA is already enabled for this account");
+    }
+
+    if (!user.mfaSecret) {
+      throw new ForbiddenError("MFA setup has not been initiated. Call setup first.");
+    }
+
+    const valid = verifyTotp(user.mfaSecret, code);
+    if (!valid) {
+      throw new MfaInvalidError("Invalid TOTP code. Please try again.");
+    }
+
+    await this.userRepo.update(userId, { mfaEnabled: true });
+
+    return {
+      mfaEnabled: true,
+      message: "MFA has been successfully enabled.",
+    };
+  }
+
+  async disableMfa(userId: string, code: string): Promise<{ mfaEnabled: boolean; message: string }> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError("User", userId);
+    }
+
+    if (!user.mfaEnabled || !user.mfaSecret) {
+      throw new ForbiddenError("MFA is not enabled for this account");
+    }
+
+    const valid = verifyTotp(user.mfaSecret, code);
+    if (!valid) {
+      throw new MfaInvalidError("Invalid TOTP code. Cannot disable MFA.");
+    }
+
+    await this.userRepo.update(userId, {
+      mfaEnabled: false,
+      mfaSecret: null,
+      mfaRecoveryCodes: null,
+    });
+
+    return {
+      mfaEnabled: false,
+      message: "MFA has been disabled.",
+    };
+  }
+
+  async verifyMfaLogin(userId: string, code: string): Promise<boolean> {
+    const user = await this.userRepo.findById(userId);
+    if (!user) {
+      throw new NotFoundError("User", userId);
+    }
+
+    if (!user.mfaEnabled || !user.mfaSecret) {
+      throw new ForbiddenError("MFA is not enabled for this account");
+    }
+
+    // Try TOTP verification first
+    if (verifyTotp(user.mfaSecret, code)) {
+      return true;
+    }
+
+    // Fall back to recovery code
+    if (user.mfaRecoveryCodes && user.mfaRecoveryCodes.length > 0) {
+      const codeHash = crypto.createHash("sha256").update(code).digest("hex");
+      const codeIndex = user.mfaRecoveryCodes.indexOf(codeHash);
+      if (codeIndex !== -1) {
+        // Remove the used recovery code
+        const remainingCodes = [...user.mfaRecoveryCodes];
+        remainingCodes.splice(codeIndex, 1);
+        await this.userRepo.update(userId, { mfaRecoveryCodes: remainingCodes });
+        return true;
+      }
+    }
+
+    throw new MfaInvalidError();
   }
 }

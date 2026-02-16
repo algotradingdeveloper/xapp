@@ -77,14 +77,16 @@ pub async fn login(
     }
 
     if user.mfa_enabled {
-        // In a full implementation we would issue a temporary MFA token here
+        // Issue a temporary MFA token containing the user ID so the verify
+        // endpoint can look up the user's TOTP secret.  A production system
+        // would sign this token to prevent tampering.
         return Ok(TokenResponse {
             access_token: String::new(),
             refresh_token: String::new(),
             expires_in: 0,
             token_type: "Bearer".into(),
             mfa_required: true,
-            mfa_token: Some(Uuid::new_v4().to_string()),
+            mfa_token: Some(user.id.to_string()),
         });
     }
 
@@ -144,6 +146,8 @@ pub async fn get_me(pool: &PgPool, user_id: Uuid) -> Result<UserResponse, AppErr
 
 /// Begin MFA setup for the authenticated user.
 pub async fn setup_mfa(pool: &PgPool, user_id: Uuid) -> Result<MfaSetupResponse, AppError> {
+    use totp_rs::{Algorithm, Secret, TOTP};
+
     let user = repository::find_user_by_id(pool, user_id)
         .await?
         .ok_or(AppError::NotFound("User not found".into()))?;
@@ -152,25 +156,83 @@ pub async fn setup_mfa(pool: &PgPool, user_id: Uuid) -> Result<MfaSetupResponse,
         return Err(AppError::Conflict("MFA is already enabled".into()));
     }
 
-    // Generate a placeholder TOTP secret (a real implementation would use a TOTP library)
-    let secret = Uuid::new_v4().to_string().replace('-', "");
-    let qr_code_uri = format!(
-        "otpauth://totp/EAF:{}?secret={}&issuer=EAF",
-        user.email, secret
-    );
+    // Generate a cryptographically secure TOTP secret
+    let secret = Secret::generate_secret();
+    let secret_base32 = secret.to_encoded().to_string();
+
+    let totp = TOTP::new(
+        Algorithm::SHA1,
+        6,      // digits
+        1,      // skew (window = 1)
+        30,     // step in seconds
+        secret.to_bytes().map_err(|e| {
+            AppError::Internal(format!("Failed to decode TOTP secret: {e}"))
+        })?,
+        Some("EAF".into()),
+        user.email.clone(),
+    )
+    .map_err(|e| AppError::Internal(format!("Failed to create TOTP: {e}")))?;
+
+    let qr_code_uri = totp.get_url();
 
     // Generate recovery codes
     let recovery_codes: Vec<String> = (0..8)
         .map(|_| format!("{:08x}", rand::random::<u32>()))
         .collect();
 
-    repository::enable_mfa(pool, user_id, &secret).await?;
+    repository::enable_mfa(pool, user_id, &secret_base32).await?;
 
     Ok(MfaSetupResponse {
-        secret,
+        secret: secret_base32,
         qr_code_uri,
         recovery_codes,
     })
+}
+
+/// Verify a TOTP code against the user's stored MFA secret.
+pub async fn verify_mfa(
+    pool: &PgPool,
+    user_id: Uuid,
+    code: &str,
+    jwt_config: &JwtConfig,
+) -> Result<TokenResponse, AppError> {
+    use totp_rs::{Algorithm, Secret, TOTP};
+
+    let user = repository::find_user_by_id(pool, user_id)
+        .await?
+        .ok_or(AppError::NotFound("User not found".into()))?;
+
+    let secret_base32 = user
+        .mfa_secret
+        .as_deref()
+        .ok_or(AppError::MfaInvalid)?;
+
+    let secret = Secret::Encoded(secret_base32.to_string());
+    let secret_bytes = secret.to_bytes().map_err(|e| {
+        AppError::Internal(format!("Failed to decode TOTP secret: {e}"))
+    })?;
+
+    let totp = TOTP::new(
+        Algorithm::SHA1,
+        6,      // digits
+        1,      // skew (window = 1)
+        30,     // step in seconds
+        secret_bytes,
+        Some("EAF".into()),
+        user.email.clone(),
+    )
+    .map_err(|e| AppError::Internal(format!("Failed to create TOTP: {e}")))?;
+
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| AppError::Internal(format!("System time error: {e}")))?
+        .as_secs();
+
+    if !totp.check(code, now) {
+        return Err(AppError::MfaInvalid);
+    }
+
+    issue_tokens(pool, &user, jwt_config).await
 }
 
 // ---------------------------------------------------------------------------
@@ -208,13 +270,18 @@ async fn issue_tokens(
     ))
 }
 
-/// Simple SHA-256 hex digest used for refresh-token hashing.
+/// SHA-256 hex digest used for refresh-token hashing.
 fn sha256_hex(input: &str) -> String {
-    use std::collections::hash_map::DefaultHasher;
-    use std::hash::{Hash, Hasher};
-    let mut hasher = DefaultHasher::new();
-    input.hash(&mut hasher);
-    format!("{:016x}", hasher.finish())
+    use sha2::{Sha256, Digest};
+    let mut hasher = Sha256::new();
+    hasher.update(input.as_bytes());
+    let result = hasher.finalize();
+    hex_encode(&result)
+}
+
+/// Encode a byte slice as a lowercase hex string.
+fn hex_encode(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{:02x}", b)).collect()
 }
 
 fn user_to_response(user: &User) -> UserResponse {

@@ -86,6 +86,23 @@ pub async fn update(
     Ok(org_to_response(&org))
 }
 
+/// Get a single organization by slug.
+pub async fn get_by_slug(pool: &PgPool, slug: &str) -> Result<OrganizationResponse, AppError> {
+    let org = repository::find_by_slug(pool, slug)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Organization not found".into()))?;
+    Ok(org_to_response(&org))
+}
+
+/// Partial update of an organization (same logic as full update).
+pub async fn patch(
+    pool: &PgPool,
+    id: Uuid,
+    req: UpdateOrganizationRequest,
+) -> Result<OrganizationResponse, AppError> {
+    update(pool, id, req).await
+}
+
 /// Soft-delete an organization.
 pub async fn delete(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
     repository::delete_organization(pool, id).await

@@ -66,3 +66,9 @@ export {
   toast,
 } from "./Toast";
 export { Spinner, spinnerVariants, type SpinnerProps } from "./Spinner";
+export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { TabsRoot, TabsList, TabsTrigger, TabsContent } from "./Tabs";
+export { Textarea, type TextareaProps } from "./Textarea";
+export { Pagination, type PaginationProps } from "./Pagination";
+export { SearchInput, type SearchInputProps } from "./SearchInput";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";

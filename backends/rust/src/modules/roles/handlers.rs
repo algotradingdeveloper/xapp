@@ -104,3 +104,12 @@ pub async fn remove_permission(
     service::remove_permission(pool.get_ref(), role_id, permission_id).await?;
     Ok(HttpResponse::NoContent().finish())
 }
+
+/// GET /api/v1/permissions
+pub async fn list_all_permissions(
+    pool: web::Data<PgPool>,
+    _user: AuthenticatedUser,
+) -> Result<HttpResponse, AppError> {
+    let perms = service::list_all_permissions(pool.get_ref()).await?;
+    Ok(HttpResponse::Ok().json(perms))
+}
