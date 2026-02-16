@@ -1,0 +1,781 @@
+# Role & Permission Management Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # Role CRUD
+  # ──────────────────────────────────────────────
+
+  /api/v1/roles:
+    get:
+      operationId: listRoles
+      summary: List roles
+      description: >
+        Returns a paginated list of roles within the authenticated user's
+        organization, including both built-in system roles and custom roles.
+      tags:
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter roles by name (case-insensitive partial match).
+          schema:
+            type: string
+            example: "admin"
+        - name: isBuiltIn
+          in: query
+          required: false
+          description: Filter by built-in status.
+          schema:
+            type: boolean
+        - $ref: "#/components/parameters/SortByParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+      responses:
+        "200":
+          description: Paginated list of roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RoleSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: createRole
+      summary: Create a role
+      description: >
+        Creates a new custom role within the authenticated user's
+        organization. Built-in roles cannot be created via this endpoint.
+        Requires role-management permissions.
+      tags:
+        - Roles
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+      responses:
+        "201":
+          description: Role created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: A role with this name already exists in the organization.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/roles/{id}:
+    get:
+      operationId: getRole
+      summary: Get role by ID
+      description: >
+        Returns the full details of a specific role, including its
+        associated permissions.
+      tags:
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleIdParam"
+      responses:
+        "200":
+          description: Role details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      operationId: updateRole
+      summary: Update a role
+      description: >
+        Replaces all mutable fields for the specified role. Built-in roles
+        cannot be updated. Requires role-management permissions.
+      tags:
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRoleRequest"
+      responses:
+        "200":
+          description: Role updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Role"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            Forbidden. Built-in roles cannot be modified or insufficient
+            permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      operationId: deleteRole
+      summary: Delete a role
+      description: >
+        Deletes a custom role. Built-in roles cannot be deleted. All users
+        assigned this role will have it removed. Requires role-management
+        permissions.
+      tags:
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleIdParam"
+      responses:
+        "204":
+          description: Role deleted successfully.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            Forbidden. Built-in roles cannot be deleted or insufficient
+            permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: >
+            Role is still assigned to one or more users. Remove all
+            assignments before deleting.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # Role permissions
+  # ──────────────────────────────────────────────
+
+  /api/v1/roles/{id}/permissions:
+    get:
+      operationId: getRolePermissions
+      summary: Get role permissions
+      description: >
+        Returns all permissions assigned to the specified role.
+      tags:
+        - Roles
+        - Permissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleIdParam"
+      responses:
+        "200":
+          description: List of permissions for the role.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Permission"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: assignRolePermission
+      summary: Assign a permission to a role
+      description: >
+        Assigns a permission to the specified role. Built-in roles cannot
+        have their permissions modified. Requires role-management permissions.
+      tags:
+        - Roles
+        - Permissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - permissionId
+              properties:
+                permissionId:
+                  $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                conditions:
+                  type: object
+                  description: >
+                    Optional conditions that constrain the permission
+                    (e.g., resource-level restrictions).
+                  additionalProperties:
+                    type: string
+                  example:
+                    resourceType: "document"
+                    ownerOnly: "true"
+      responses:
+        "201":
+          description: Permission assigned to role successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RolePermissionAssignment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            Forbidden. Built-in roles cannot be modified or insufficient
+            permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The role already has this permission assigned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/roles/{id}/permissions/{permissionId}:
+    delete:
+      operationId: removeRolePermission
+      summary: Remove a permission from a role
+      description: >
+        Removes a permission from the specified role. Built-in roles
+        cannot have their permissions modified. Requires role-management
+        permissions.
+      tags:
+        - Roles
+        - Permissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RoleIdParam"
+        - name: permissionId
+          in: path
+          required: true
+          description: Permission unique identifier.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+      responses:
+        "204":
+          description: Permission removed from role successfully.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            Forbidden. Built-in roles cannot be modified or insufficient
+            permissions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # Permissions catalogue
+  # ──────────────────────────────────────────────
+
+  /api/v1/permissions:
+    get:
+      operationId: listPermissions
+      summary: List all available permissions
+      description: >
+        Returns the complete catalogue of permissions available in the
+        platform. These are the permissions that can be assigned to roles.
+        Grouped by resource for convenience.
+      tags:
+        - Permissions
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: resource
+          in: query
+          required: false
+          description: Filter permissions by resource type.
+          schema:
+            type: string
+            example: "organizations"
+        - name: action
+          in: query
+          required: false
+          description: Filter permissions by action.
+          schema:
+            type: string
+            enum: [create, read, update, delete, manage, execute]
+        - name: search
+          in: query
+          required: false
+          description: Search permissions by name or description.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated list of available permissions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Permission"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    RoleIdParam:
+      name: id
+      in: path
+      required: true
+      description: Role unique identifier.
+      schema:
+        $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number (1-based).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    PageSizeParam:
+      name: pageSize
+      in: query
+      required: false
+      description: Number of items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    SortByParam:
+      name: sortBy
+      in: query
+      required: false
+      description: Field to sort by.
+      schema:
+        type: string
+        enum: [name, createdAt, updatedAt]
+        default: "name"
+
+    SortOrderParam:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort direction.
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: "asc"
+
+  schemas:
+
+    # ── Role schemas ──────────────────────────
+
+    Role:
+      type: object
+      required:
+        - id
+        - name
+        - organizationId
+        - isBuiltIn
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          description: Unique role name within the organization.
+          example: "project-manager"
+        displayName:
+          type: string
+          description: Human-friendly display name.
+          example: "Project Manager"
+        description:
+          type: string
+          nullable: true
+          description: Detailed description of the role's purpose and scope.
+          example: "Can manage projects, assign tasks, and view reports."
+        organizationId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        isBuiltIn:
+          type: boolean
+          description: >
+            Whether this is a system-defined built-in role. Built-in roles
+            cannot be modified or deleted.
+          example: false
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+          description: Permissions assigned to this role.
+        userCount:
+          type: integer
+          description: Number of users currently assigned to this role.
+          example: 8
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    RoleSummary:
+      type: object
+      required:
+        - id
+        - name
+        - isBuiltIn
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "project-manager"
+        displayName:
+          type: string
+          example: "Project Manager"
+        description:
+          type: string
+          nullable: true
+        isBuiltIn:
+          type: boolean
+          example: false
+        permissionCount:
+          type: integer
+          example: 12
+        userCount:
+          type: integer
+          example: 8
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    CreateRoleRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9][a-z0-9-]{0,98}[a-z0-9]$"
+          description: >
+            Unique role name within the organization. Lowercase
+            alphanumeric with hyphens.
+          example: "project-manager"
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Human-friendly display name.
+          example: "Project Manager"
+        description:
+          type: string
+          maxLength: 1000
+          description: Detailed description of the role.
+          example: "Can manage projects, assign tasks, and view reports."
+        permissionIds:
+          type: array
+          items:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+          description: >
+            Optional list of permission IDs to assign to the role on
+            creation.
+
+    UpdateRoleRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9][a-z0-9-]{0,98}[a-z0-9]$"
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+
+    # ── Permission schemas ────────────────────
+
+    Permission:
+      type: object
+      required:
+        - id
+        - name
+        - resource
+        - action
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          description: >
+            Machine-readable permission name in `resource:action` format.
+          example: "organizations:read"
+        displayName:
+          type: string
+          description: Human-friendly display name.
+          example: "View Organizations"
+        description:
+          type: string
+          nullable: true
+          description: Detailed description of what this permission grants.
+          example: "Allows viewing organization details and settings."
+        resource:
+          type: string
+          description: The resource this permission applies to.
+          example: "organizations"
+        action:
+          type: string
+          enum: [create, read, update, delete, manage, execute]
+          description: The action permitted on the resource.
+          example: "read"
+        isDeprecated:
+          type: boolean
+          default: false
+          description: Whether this permission is deprecated.
+
+    RolePermissionAssignment:
+      type: object
+      required:
+        - roleId
+        - permissionId
+        - assignedAt
+      properties:
+        roleId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        permissionId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        permissionName:
+          type: string
+          example: "organizations:read"
+        assignedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        assignedBy:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        conditions:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          description: Optional conditions constraining the permission.
+
+    # ── Common schemas ────────────────────────
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        totalItems:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 3
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequest:
+      description: The request is malformed or missing required fields.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: The authenticated user does not have sufficient permissions.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Conflict:
+      description: The request conflicts with current state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    UnprocessableEntity:
+      description: The request is well-formed but semantically invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

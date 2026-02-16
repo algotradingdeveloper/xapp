@@ -1,0 +1,319 @@
+# Git Attributes Configuration
+# Ensures consistent handling of files across platforms
+
+# Auto detect text files and normalize line endings to LF
+* text=auto eol=lf
+
+# ============================================================================
+# SOURCE CODE
+# ============================================================================
+
+# Python
+*.py text eol=lf diff=python
+*.pyi text eol=lf diff=python
+*.pyx text eol=lf
+*.pxd text eol=lf
+
+# JavaScript/TypeScript
+*.js text eol=lf diff=javascript
+*.jsx text eol=lf diff=javascript
+*.ts text eol=lf diff=typescript
+*.tsx text eol=lf diff=typescript
+*.mjs text eol=lf
+*.cjs text eol=lf
+
+# C/C++
+*.c text eol=lf diff=cpp
+*.cc text eol=lf diff=cpp
+*.cpp text eol=lf diff=cpp
+*.cxx text eol=lf diff=cpp
+*.h text eol=lf diff=cpp
+*.hpp text eol=lf diff=cpp
+*.hxx text eol=lf diff=cpp
+
+# C#
+*.cs text eol=lf diff=csharp
+*.csx text eol=lf diff=csharp
+*.cshtml text eol=lf
+
+# Rust
+*.rs text eol=lf diff=rust
+
+# Go
+*.go text eol=lf diff=golang
+
+# Java
+*.java text eol=lf diff=java
+*.kt text eol=lf
+*.kts text eol=lf
+
+# Shell scripts
+*.sh text eol=lf
+*.bash text eol=lf
+*.zsh text eol=lf
+*.fish text eol=lf
+
+# ============================================================================
+# CONFIGURATION & DATA FILES
+# ============================================================================
+
+# JSON
+*.json text eol=lf
+
+# YAML
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# XML
+*.xml text eol=lf
+*.csproj text eol=lf
+*.fsproj text eol=lf
+*.vbproj text eol=lf
+*.vcxproj text eol=lf
+*.vcxproj.filters text eol=lf
+
+# TOML
+*.toml text eol=lf
+
+# INI
+*.ini text eol=lf
+*.cfg text eol=lf
+*.conf text eol=lf
+*.config text eol=lf
+
+# Environment files
+.env* text eol=lf
+*.env text eol=lf
+
+# SQL
+*.sql text eol=lf
+
+# ============================================================================
+# DOCUMENTATION
+# ============================================================================
+
+# Markdown
+*.md text eol=lf diff=markdown
+*.mdx text eol=lf
+*.markdown text eol=lf
+
+# Text files
+*.txt text eol=lf
+AUTHORS text eol=lf
+CHANGELOG text eol=lf
+CHANGES text eol=lf
+CONTRIBUTING text eol=lf
+COPYING text eol=lf
+LICENSE text eol=lf
+README text eol=lf
+TODO text eol=lf
+
+# reStructuredText
+*.rst text eol=lf
+
+# AsciiDoc
+*.adoc text eol=lf
+*.asciidoc text eol=lf
+
+# ============================================================================
+# WEB ASSETS
+# ============================================================================
+
+# HTML
+*.html text eol=lf diff=html
+*.htm text eol=lf diff=html
+*.xhtml text eol=lf
+
+# CSS
+*.css text eol=lf diff=css
+*.scss text eol=lf
+*.sass text eol=lf
+*.less text eol=lf
+
+# SVG - treat as text for diffs but don't normalize
+*.svg text eol=lf
+
+# ============================================================================
+# TEMPLATES
+# ============================================================================
+
+*.ejs text eol=lf
+*.hbs text eol=lf
+*.handlebars text eol=lf
+*.mustache text eol=lf
+*.jinja text eol=lf
+*.jinja2 text eol=lf
+*.j2 text eol=lf
+
+# ============================================================================
+# DOCKER & CI/CD
+# ============================================================================
+
+Dockerfile* text eol=lf
+*.dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+.dockerignore text eol=lf
+
+# GitHub Actions
+.github/**/*.yml text eol=lf
+.github/**/*.yaml text eol=lf
+
+# GitLab CI
+.gitlab-ci.yml text eol=lf
+
+# ============================================================================
+# BUILD & DEPENDENCY FILES
+# ============================================================================
+
+# Python
+requirements*.txt text eol=lf
+Pipfile text eol=lf
+Pipfile.lock text eol=lf
+pyproject.toml text eol=lf
+setup.py text eol=lf
+setup.cfg text eol=lf
+MANIFEST.in text eol=lf
+
+# Node.js
+package.json text eol=lf
+package-lock.json text eol=lf linguist-generated=true
+yarn.lock text eol=lf linguist-generated=true
+pnpm-lock.yaml text eol=lf linguist-generated=true
+.npmrc text eol=lf
+.yarnrc text eol=lf
+
+# Rust
+Cargo.toml text eol=lf
+Cargo.lock text eol=lf linguist-generated=true
+
+# Go
+go.mod text eol=lf
+go.sum text eol=lf linguist-generated=true
+
+# Ruby
+Gemfile text eol=lf
+Gemfile.lock text eol=lf linguist-generated=true
+
+# PHP
+composer.json text eol=lf
+composer.lock text eol=lf linguist-generated=true
+
+# ============================================================================
+# BINARY FILES
+# ============================================================================
+
+# Images
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.bmp binary
+*.tiff binary
+*.tif binary
+*.svg binary
+
+# Fonts
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+
+# Archives
+*.zip binary
+*.tar binary
+*.gz binary
+*.tgz binary
+*.bz2 binary
+*.7z binary
+*.rar binary
+
+# Executables & Libraries
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.a binary
+*.lib binary
+*.o binary
+*.obj binary
+*.pyc binary
+*.pyd binary
+*.pyo binary
+*.class binary
+*.jar binary
+*.war binary
+
+# Databases
+*.db binary
+*.sqlite binary
+*.sqlite3 binary
+
+# Data files
+*.parquet binary
+*.h5 binary
+*.hdf5 binary
+*.pkl binary
+*.pickle binary
+*.npy binary
+*.npz binary
+
+# Documents
+*.pdf binary
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.ppt binary
+*.pptx binary
+
+# Media
+*.mp3 binary
+*.mp4 binary
+*.avi binary
+*.mov binary
+*.wav binary
+*.flac binary
+
+# ============================================================================
+# SPECIAL HANDLING
+# ============================================================================
+
+# Don't show lock files in diffs by default (they're generated)
+package-lock.json linguist-generated=true
+yarn.lock linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+Cargo.lock linguist-generated=true
+Pipfile.lock linguist-generated=true
+Gemfile.lock linguist-generated=true
+composer.lock linguist-generated=true
+go.sum linguist-generated=true
+
+# Exclude from language statistics
+*.min.js linguist-vendored
+*.min.css linguist-vendored
+/vendor/** linguist-vendored
+/node_modules/** linguist-vendored
+/dist/** linguist-generated
+/build/** linguist-generated
+*.generated.* linguist-generated
+
+# Merge strategies
+*.md merge=union
+CHANGELOG.md merge=union
+
+# Archives should never be diffed
+*.zip -diff
+*.tar -diff
+*.gz -diff
+*.jar -diff
+
+# Large files
+*.h5 filter=lfs diff=lfs merge=lfs -text
+*.hdf5 filter=lfs diff=lfs merge=lfs -text
+*.parquet filter=lfs diff=lfs merge=lfs -text
+*.pth filter=lfs diff=lfs merge=lfs -text
+*.onnx filter=lfs diff=lfs merge=lfs -text
+*.pb filter=lfs diff=lfs merge=lfs -text

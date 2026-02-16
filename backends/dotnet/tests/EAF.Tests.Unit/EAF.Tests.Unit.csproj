@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\EAF.Core\EAF.Core.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Shared\EAF.Shared.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Infrastructure\EAF.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.Identity\EAF.Modules.Identity.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.Organizations\EAF.Modules.Organizations.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.Teams\EAF.Modules.Teams.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.Users\EAF.Modules.Users.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.Devices\EAF.Modules.Devices.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.Roles\EAF.Modules.Roles.csproj" />
+    <ProjectReference Include="..\..\src\EAF.Modules.ApiKeys\EAF.Modules.ApiKeys.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Bogus" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

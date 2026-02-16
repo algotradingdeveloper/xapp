@@ -1,0 +1,504 @@
+# Authentication & Authorization Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Auth Schemas
+  version: "1.0.0"
+  description: >
+    Schemas covering the full authentication lifecycle: registration,
+    login, token management, MFA, and password operations.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Device info (embedded in login / register)
+    # ──────────────────────────────────────────────
+
+    DeviceInfo:
+      type: object
+      description: >
+        Optional device metadata sent alongside authentication requests
+        so the server can register or recognise the calling device.
+      properties:
+        deviceIdentifier:
+          type: string
+          maxLength: 256
+          description: >
+            Stable, client-generated identifier for the device
+            (e.g. Android ID, IDFV, fingerprint hash).
+          example: "device-fp-abc123def456"
+        deviceType:
+          type: string
+          maxLength: 64
+          description: Category of device (e.g. "desktop", "mobile", "tablet", "server").
+          example: "desktop"
+        platform:
+          type: string
+          maxLength: 128
+          description: Operating system or runtime (e.g. "macOS 15.2", "iOS 19.0", "Chrome 130").
+          example: "macOS 15.2"
+        name:
+          type: string
+          maxLength: 128
+          description: Human-friendly label for the device.
+          example: "Alice's MacBook Pro"
+      required:
+        - deviceIdentifier
+
+    # ──────────────────────────────────────────────
+    # Login
+    # ──────────────────────────────────────────────
+
+    LoginRequest:
+      type: object
+      description: Credentials submitted to initiate a session.
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: The user's registered email address.
+          example: "alice@acme.io"
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: The user's password.
+          example: "Sup3r$ecure!Pass"
+        deviceInfo:
+          oneOf:
+            - $ref: "#/components/schemas/DeviceInfo"
+            - type: "null"
+          description: Optional device context for device trust tracking.
+      required:
+        - email
+        - password
+      example:
+        email: "alice@acme.io"
+        password: "Sup3r$ecure!Pass"
+        deviceInfo:
+          deviceIdentifier: "device-fp-abc123def456"
+          deviceType: "desktop"
+          platform: "macOS 15.2"
+          name: "Alice's MacBook Pro"
+
+    # ──────────────────────────────────────────────
+    # Registration
+    # ──────────────────────────────────────────────
+
+    RegisterRequest:
+      type: object
+      description: >
+        Payload for new user self-registration. When `organizationName`
+        is provided the server creates a new organization and assigns
+        the user as its owner.
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Email address (must be unique across the platform).
+          example: "bob@startup.io"
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: "^[a-zA-Z0-9_-]+$"
+          description: >
+            Unique username. Only alphanumeric characters, hyphens and
+            underscores are allowed.
+          example: "bob_builder"
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: >
+            Must contain at least one uppercase letter, one lowercase
+            letter, one digit, and one special character.
+          example: "B0b!Builds$tuff"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: User's first (given) name.
+          example: "Bob"
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: User's last (family) name.
+          example: "Builder"
+        organizationName:
+          oneOf:
+            - type: string
+              minLength: 2
+              maxLength: 128
+            - type: "null"
+          description: >
+            If provided, a new organization is created with this name and
+            the registering user becomes its owner. If omitted, the user
+            is created without an organization and must be invited to one.
+          example: "Acme Corp"
+      required:
+        - email
+        - username
+        - password
+        - firstName
+        - lastName
+      example:
+        email: "bob@startup.io"
+        username: "bob_builder"
+        password: "B0b!Builds$tuff"
+        firstName: "Bob"
+        lastName: "Builder"
+        organizationName: "Acme Corp"
+
+    # ──────────────────────────────────────────────
+    # Token response
+    # ──────────────────────────────────────────────
+
+    TokenResponse:
+      type: object
+      description: >
+        Issued after successful authentication (login, token refresh,
+        MFA verification). The access token is a short-lived JWT; the
+        refresh token is an opaque, long-lived credential.
+      properties:
+        accessToken:
+          type: string
+          description: Short-lived JWT used as a Bearer token.
+          example: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refreshToken:
+          type: string
+          description: >
+            Opaque refresh token used to obtain new access tokens
+            without re-authenticating.
+          example: "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4..."
+        expiresIn:
+          type: integer
+          format: int32
+          description: Access token lifetime in seconds.
+          example: 3600
+        tokenType:
+          type: string
+          const: "Bearer"
+          description: Always "Bearer".
+          example: "Bearer"
+      required:
+        - accessToken
+        - refreshToken
+        - expiresIn
+        - tokenType
+      example:
+        accessToken: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refreshToken: "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4..."
+        expiresIn: 3600
+        tokenType: "Bearer"
+
+    # ──────────────────────────────────────────────
+    # MFA setup
+    # ──────────────────────────────────────────────
+
+    MfaSetupResponse:
+      type: object
+      description: >
+        Returned when a user initiates MFA enrollment. The client
+        should display the QR code URI in an authenticator-compatible
+        format and store the recovery codes securely.
+      properties:
+        secret:
+          type: string
+          description: >
+            Base32-encoded TOTP shared secret. Clients that cannot scan
+            a QR code can enter this manually.
+          example: "JBSWY3DPEHPK3PXP"
+        qrCodeUri:
+          type: string
+          format: uri
+          description: >
+            otpauth:// URI suitable for encoding into a QR code
+            that authenticator apps can scan.
+          example: "otpauth://totp/Xapp:alice@acme.io?secret=JBSWY3DPEHPK3PXP&issuer=Xapp"
+        recoveryCodes:
+          type: array
+          description: >
+            One-time-use recovery codes. Each code can be used exactly
+            once in place of a TOTP code. The user must store these
+            in a safe location.
+          items:
+            type: string
+            pattern: "^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$"
+          minItems: 8
+          maxItems: 12
+          example:
+            - "AB12-CD34-EF56"
+            - "GH78-IJ90-KL12"
+            - "MN34-OP56-QR78"
+            - "ST90-UV12-WX34"
+            - "YZ56-AB78-CD90"
+            - "EF12-GH34-IJ56"
+            - "KL78-MN90-OP12"
+            - "QR34-ST56-UV78"
+      required:
+        - secret
+        - qrCodeUri
+        - recoveryCodes
+
+    # ──────────────────────────────────────────────
+    # MFA verification
+    # ──────────────────────────────────────────────
+
+    MfaVerifyRequest:
+      type: object
+      description: >
+        Submitted after a login attempt returns an MFA challenge.
+        The `mfaToken` is the temporary token received from the
+        initial login response; `code` is the 6-digit TOTP or a
+        recovery code.
+      properties:
+        code:
+          type: string
+          minLength: 6
+          maxLength: 14
+          description: >
+            Six-digit TOTP code from the authenticator app, or a
+            one-time recovery code (format XXXX-XXXX-XXXX).
+          example: "482937"
+        mfaToken:
+          type: string
+          description: >
+            Temporary token received from the server when MFA is
+            required. Valid for a short window (typically 5 minutes).
+          example: "mfa_tkn_a1b2c3d4e5f6"
+      required:
+        - code
+        - mfaToken
+      example:
+        code: "482937"
+        mfaToken: "mfa_tkn_a1b2c3d4e5f6"
+
+    # ──────────────────────────────────────────────
+    # Password operations
+    # ──────────────────────────────────────────────
+
+    ChangePasswordRequest:
+      type: object
+      description: >
+        Allows an authenticated user to change their own password.
+        The current password must be verified before the new one is set.
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+          description: The user's current password for verification.
+          example: "OldP@ssw0rd!"
+        newPassword:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: >
+            The desired new password. Must satisfy the same complexity
+            rules as registration and must differ from the current
+            password.
+          example: "N3wS3cure#Pass"
+      required:
+        - currentPassword
+        - newPassword
+      example:
+        currentPassword: "OldP@ssw0rd!"
+        newPassword: "N3wS3cure#Pass"
+
+    ForgotPasswordRequest:
+      type: object
+      description: >
+        Initiates the password-reset flow. The server always responds
+        with 200 regardless of whether the email exists, to prevent
+        account enumeration.
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: >
+            Email address associated with the account. A reset link
+            will be sent if the account exists.
+          example: "alice@acme.io"
+      required:
+        - email
+      example:
+        email: "alice@acme.io"
+
+    ResetPasswordRequest:
+      type: object
+      description: >
+        Completes the password-reset flow using the token delivered
+        via email.
+      properties:
+        token:
+          type: string
+          description: >
+            The single-use, time-limited reset token from the
+            password-reset email.
+          example: "rst_a1b2c3d4e5f6g7h8i9j0"
+        newPassword:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: >
+            The new password to set. Must satisfy complexity rules.
+          example: "R3setM3!N0w#2026"
+      required:
+        - token
+        - newPassword
+      example:
+        token: "rst_a1b2c3d4e5f6g7h8i9j0"
+        newPassword: "R3setM3!N0w#2026"
+
+    # ──────────────────────────────────────────────
+    # Refresh token
+    # ──────────────────────────────────────────────
+
+    RefreshTokenRequest:
+      type: object
+      description: >
+        Exchange a valid refresh token for a new access + refresh
+        token pair. The old refresh token is invalidated (rotation).
+      properties:
+        refreshToken:
+          type: string
+          description: The refresh token obtained from a prior authentication.
+          example: "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4..."
+      required:
+        - refreshToken
+      example:
+        refreshToken: "dGhpcyBpcyBhIHJlZnJlc2ggdG9rZW4..."
+
+    # ──────────────────────────────────────────────
+    # Me (current user profile)
+    # ──────────────────────────────────────────────
+
+    MeResponse:
+      type: object
+      description: >
+        Profile of the currently authenticated user, including their
+        organization context and effective permissions.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        organizationId:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: >
+            The organization the user belongs to, or null if the user
+            has not yet been assigned to an organization.
+        organizationName:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: Display name of the user's organization.
+          example: "Acme Corp"
+        organizationSlug:
+          oneOf:
+            - type: string
+            - type: "null"
+          description: URL-safe slug of the user's organization.
+          example: "acme-corp"
+        username:
+          type: string
+          example: "alice_wonder"
+        email:
+          type: string
+          format: email
+          example: "alice@acme.io"
+        firstName:
+          type: string
+          example: "Alice"
+        lastName:
+          type: string
+          example: "Wonder"
+        isActive:
+          type: boolean
+          example: true
+        isSuperAdmin:
+          type: boolean
+          description: Whether the user has platform-wide super-admin privileges.
+          example: false
+        mfaEnabled:
+          type: boolean
+          description: Whether multi-factor authentication is enabled.
+          example: true
+        emailVerified:
+          type: boolean
+          description: Whether the user's email address has been verified.
+          example: true
+        roles:
+          type: array
+          description: Role names assigned to this user within their organization.
+          items:
+            type: string
+          example:
+            - "admin"
+            - "developer"
+        permissions:
+          type: array
+          description: >
+            Flattened list of effective permission strings derived from
+            the user's roles.
+          items:
+            type: string
+          example:
+            - "users.read"
+            - "users.write"
+            - "teams.read"
+            - "teams.write"
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+      required:
+        - id
+        - username
+        - email
+        - firstName
+        - lastName
+        - isActive
+        - isSuperAdmin
+        - mfaEnabled
+        - emailVerified
+        - roles
+        - permissions
+        - createdAt
+        - updatedAt
+      example:
+        id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        organizationId: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        organizationName: "Acme Corp"
+        organizationSlug: "acme-corp"
+        username: "alice_wonder"
+        email: "alice@acme.io"
+        firstName: "Alice"
+        lastName: "Wonder"
+        isActive: true
+        isSuperAdmin: false
+        mfaEnabled: true
+        emailVerified: true
+        roles:
+          - "admin"
+          - "developer"
+        permissions:
+          - "users.read"
+          - "users.write"
+          - "teams.read"
+          - "teams.write"
+        createdAt: "2026-01-10T08:00:00Z"
+        updatedAt: "2026-02-01T12:30:00Z"

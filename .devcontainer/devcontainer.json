@@ -1,0 +1,152 @@
+{
+  "name": "Multi-Agent Framework Dev Container",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "app-python",
+  "workspaceFolder": "/app",
+
+  // Use 'forwardPorts' to make a list of ports inside the container available locally
+  "forwardPorts": [
+    8000,  // Application
+    8080,  // Health check
+    9090,  // Prometheus
+    5432,  // PostgreSQL
+    6379,  // Redis
+    4222,  // NATS
+    3000,  // Grafana
+    16686  // Jaeger UI
+  ],
+
+  // Configure port labels
+  "portsAttributes": {
+    "8000": {
+      "label": "Application API",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Health Check",
+      "onAutoForward": "silent"
+    },
+    "9090": {
+      "label": "Prometheus",
+      "onAutoForward": "silent"
+    },
+    "3000": {
+      "label": "Grafana",
+      "onAutoForward": "notify"
+    },
+    "16686": {
+      "label": "Jaeger UI",
+      "onAutoForward": "silent"
+    }
+  },
+
+  // Set environment variables
+  "remoteEnv": {
+    "PYTHONPATH": "/app",
+    "ENVIRONMENT": "development"
+  },
+
+  // Use 'postCreateCommand' to run commands after the container is created
+  "postCreateCommand": "pip install -r requirements.txt -r requirements-dev.txt || true",
+
+  // Configure tool-specific properties
+  "customizations": {
+    "vscode": {
+      // Set *default* container specific settings.json values on container create
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "python.defaultInterpreterPath": "/usr/local/bin/python",
+        "python.linting.enabled": true,
+        "python.linting.flake8Enabled": true,
+        "python.formatting.provider": "black",
+        "python.testing.pytestEnabled": true,
+        "editor.formatOnSave": true,
+        "files.watcherExclude": {
+          "**/__pycache__/**": true,
+          "**/node_modules/**": true,
+          "**/.git/objects/**": true,
+          "**/.git/subtree-cache/**": true,
+          "**/target/**": true
+        }
+      },
+
+      // Add the IDs of extensions you want installed when the container is created
+      "extensions": [
+        "ms-python.python",
+        "ms-python.black-formatter",
+        "ms-python.flake8",
+        "ms-python.mypy-type-checker",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "ms-azuretools.vscode-docker",
+        "github.copilot",
+        "github.copilot-chat",
+        "eamodio.gitlens",
+        "redhat.vscode-yaml",
+        "editorconfig.editorconfig",
+        "streetsidesoftware.code-spell-checker",
+        "gruntfuggly.todo-tree",
+        "ms-vscode.makefile-tools"
+      ]
+    }
+  },
+
+  // Features to add to the dev container
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "installOhMyZsh": true,
+      "upgradePackages": true,
+      "username": "vscode",
+      "uid": "1000",
+      "gid": "1000"
+    },
+    "ghcr.io/devcontainers/features/git:1": {
+      "version": "latest",
+      "ppa": false
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {
+      "version": "latest"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "dockerDashComposeVersion": "v2"
+    },
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
+      "version": "latest",
+      "helm": "latest",
+      "minikube": "none"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20",
+      "nodeGypDependencies": true
+    },
+    "ghcr.io/devcontainers/features/rust:1": {
+      "version": "latest",
+      "profile": "minimal"
+    },
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "1.21"
+    },
+    "ghcr.io/devcontainers/features/dotnet:1": {
+      "version": "8.0",
+      "installUsingApt": true
+    }
+  },
+
+  // Use 'postStartCommand' to run commands after the container is started
+  "postStartCommand": "git config --global --add safe.directory /app",
+
+  // Comment out to connect as root instead
+  "remoteUser": "vscode",
+
+  // Mount the host's Docker socket
+  "mounts": [
+    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
+  ],
+
+  // Run arguments for the container
+  "runArgs": [
+    "--network=host"
+  ]
+}

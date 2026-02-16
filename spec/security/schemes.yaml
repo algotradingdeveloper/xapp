@@ -1,0 +1,112 @@
+# ==========================================================================
+# EAF API -- Security Scheme Definitions
+# ==========================================================================
+# Referenced from the master openapi.yaml via:
+#   $ref: "./security/schemes.yaml#/securitySchemes/<name>"
+# ==========================================================================
+
+securitySchemes:
+  # --------------------------------------------------------------------------
+  # Bearer Authentication (JWT)
+  # --------------------------------------------------------------------------
+  # Clients obtain a JWT by authenticating against POST /auth/login or via the
+  # OAuth 2.0 token endpoint (POST /oauth/token). The token must be included in
+  # every request that requires authentication using the Authorization header:
+  #
+  #   Authorization: Bearer <token>
+  #
+  # Token characteristics:
+  #   - Algorithm : RS256 (asymmetric)
+  #   - Issuer    : https://auth.eaf.dev
+  #   - Audience  : https://api.eaf.dev
+  #   - Expiry    : 15 minutes (access), 7 days (refresh)
+  #
+  # Standard JWT claims included:
+  #   sub   - User ID (UUID)
+  #   iss   - Token issuer URL
+  #   aud   - Intended audience
+  #   exp   - Expiration timestamp
+  #   iat   - Issued-at timestamp
+  #   jti   - Unique token identifier (for revocation)
+  #
+  # Custom claims:
+  #   tenant_id       - UUID of the tenant the user belongs to
+  #   org_id          - UUID of the active organization
+  #   roles           - Array of role identifiers assigned to the user
+  #   permissions     - Array of permission strings (optional, compact format)
+  #   session_id      - UUID linking the token to a server-side session
+  #   mfa_verified    - Boolean indicating MFA completion
+  # --------------------------------------------------------------------------
+  bearerAuth:
+    type: http
+    scheme: bearer
+    bearerFormat: JWT
+    description: >
+      JSON Web Token (JWT) authentication. Obtain a token via POST /auth/login
+      or POST /oauth/token and supply it in the Authorization header as
+      "Bearer <token>". Tokens are RS256-signed with a 15-minute access token
+      lifetime. Refresh tokens are valid for 7 days and may be exchanged at
+      POST /auth/token/refresh.
+
+  # --------------------------------------------------------------------------
+  # API Key Authentication
+  # --------------------------------------------------------------------------
+  # API keys are intended for service-to-service communication and external
+  # integrations where interactive login is not practical. Keys are issued via
+  # POST /apikeys and transmitted in the X-Api-Key request header:
+  #
+  #   X-Api-Key: eaf_live_a1b2c3d4e5f6...
+  #
+  # Key characteristics:
+  #   - Format  : Prefixed opaque string (eaf_live_ / eaf_test_)
+  #   - Length  : 64-character random hex body
+  #   - Storage : Only a SHA-256 hash is persisted server-side
+  #   - Expiry  : Configurable; default 365 days; never-expire is disallowed
+  #
+  # Security constraints:
+  #   - Each key is scoped to a single tenant
+  #   - Keys inherit a permission set defined at creation time
+  #   - IP allow-listing can be applied per key
+  #   - Rate limits are enforced per key independently
+  #   - The plaintext key is returned exactly once at creation time
+  #   - Keys can be revoked immediately via POST /apikeys/{apiKeyId}/revoke
+  # --------------------------------------------------------------------------
+  apiKeyAuth:
+    type: apiKey
+    in: header
+    name: X-Api-Key
+    description: >
+      API key authentication for service-to-service and external integration
+      use cases. Create a key via POST /apikeys. Include the key value in the
+      X-Api-Key request header. Each key is scoped to a single tenant and
+      carries its own permission set and optional IP allow-list.
+
+# ---------------------------------------------------------------------------
+# Multi-Tenant Header
+# ---------------------------------------------------------------------------
+# While not a "security scheme" in the OpenAPI sense, the X-Tenant-Id header
+# is a mandatory part of the EAF security model. It is defined here for
+# documentation and referenced as a reusable parameter in openapi.yaml.
+#
+# Tenant resolution order:
+#   1. Explicit X-Tenant-Id header value (required on most endpoints)
+#   2. tenant_id claim inside the JWT (used for validation, not resolution)
+#   3. Tenant associated with the API key (if API key auth is used)
+#
+# The server validates that the resolved tenant matches the authenticated
+# principal's tenant. Cross-tenant access is denied unless the principal
+# holds a super-admin role.
+# ---------------------------------------------------------------------------
+tenantHeader:
+  name: X-Tenant-Id
+  in: header
+  required: true
+  description: >
+    UUID of the tenant context for the current request. Must match the
+    tenant associated with the authenticated principal. Required on all
+    tenant-scoped endpoints.
+  schema:
+    type: string
+    format: uuid
+    examples:
+      - "b3a1f2c4-5d6e-7f80-9a1b-2c3d4e5f6a7b"

@@ -1,0 +1,23 @@
+{
+  "name": "@eaf/frontends",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EAF Frontend Workspace",
+  "scripts": {
+    "build": "pnpm -r build",
+    "build:ui-kit": "pnpm --filter @eaf/react-ui-kit build",
+    "build:react": "pnpm --filter @eaf/react-spa build",
+    "build:nextjs": "pnpm --filter @eaf/nextjs build",
+    "dev:react": "pnpm --filter @eaf/react-spa dev",
+    "dev:nextjs": "pnpm --filter @eaf/nextjs dev",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "clean": "pnpm -r clean",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,css,md}\""
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

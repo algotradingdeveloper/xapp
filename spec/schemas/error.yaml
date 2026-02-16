@@ -1,0 +1,201 @@
+# Error Response Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Error Response Schemas
+  version: "1.0.0"
+  description: >
+    Standardised error payloads returned by every API endpoint.
+    All error responses follow the same envelope so clients can
+    implement a single error-handling path.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Field-level error detail
+    # ──────────────────────────────────────────────
+
+    ErrorDetail:
+      type: object
+      description: >
+        A single validation or field-level error. `field` uses dot-notation
+        for nested properties (e.g. "address.zipCode").
+      properties:
+        field:
+          type: string
+          description: >
+            The request field that caused the error, using dot-notation
+            for nested paths. May be null for errors not tied to a
+            specific field.
+          example: "email"
+        message:
+          type: string
+          description: Human-readable explanation of the error for this field.
+          example: "Must be a valid email address."
+        code:
+          type: string
+          description: >
+            Machine-readable error code for this particular detail
+            (e.g. "invalid_format", "required"). Optional.
+          example: "invalid_format"
+      required:
+        - field
+        - message
+
+    # ──────────────────────────────────────────────
+    # Top-level error envelope
+    # ──────────────────────────────────────────────
+
+    ErrorResponse:
+      type: object
+      description: >
+        The standard error envelope returned by the API. Every non-2xx
+        response uses this shape.
+      properties:
+        code:
+          type: string
+          description: >
+            Machine-readable error code. Uses UPPER_SNAKE_CASE
+            (e.g. "VALIDATION_ERROR", "NOT_FOUND", "UNAUTHORIZED").
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: >
+            Human-readable summary of the error suitable for display
+            to end-users or logging.
+          example: "One or more validation errors occurred."
+        details:
+          type: array
+          description: >
+            Optional list of field-level errors. Present primarily on
+            422 Unprocessable Entity responses.
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+          default: []
+        traceId:
+          type: string
+          description: >
+            Correlation / trace identifier that can be sent to support
+            for incident investigation. Matches the trace ID in
+            server-side structured logs.
+          example: "abc123-def456-ghi789"
+      required:
+        - code
+        - message
+        - traceId
+      example:
+        code: "VALIDATION_ERROR"
+        message: "One or more validation errors occurred."
+        details:
+          - field: "email"
+            message: "Must be a valid email address."
+            code: "invalid_format"
+          - field: "password"
+            message: "Must be at least 12 characters."
+            code: "min_length"
+        traceId: "abc123-def456-ghi789"
+
+    # ──────────────────────────────────────────────
+    # Convenience alias for validation errors
+    # ──────────────────────────────────────────────
+
+    ValidationError:
+      description: >
+        A 422 Unprocessable Entity response containing one or more
+        field-level validation errors. This is a constrained form of
+        ErrorResponse where `code` is always "VALIDATION_ERROR".
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          properties:
+            code:
+              type: string
+              const: "VALIDATION_ERROR"
+              description: Always "VALIDATION_ERROR" for this error type.
+            details:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/ErrorDetail"
+          required:
+            - details
+      example:
+        code: "VALIDATION_ERROR"
+        message: "One or more validation errors occurred."
+        details:
+          - field: "username"
+            message: "Username is already taken."
+            code: "unique_constraint"
+        traceId: "trace-00112233-4455-6677"
+
+    # ──────────────────────────────────────────────
+    # Common pre-built error references
+    # ──────────────────────────────────────────────
+
+    NotFoundError:
+      description: Returned when the requested resource does not exist.
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          properties:
+            code:
+              type: string
+              const: "NOT_FOUND"
+      example:
+        code: "NOT_FOUND"
+        message: "The requested resource was not found."
+        details: []
+        traceId: "trace-aabbccdd-eeff-0011"
+
+    UnauthorizedError:
+      description: >
+        Returned when the request lacks valid authentication credentials.
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          properties:
+            code:
+              type: string
+              const: "UNAUTHORIZED"
+      example:
+        code: "UNAUTHORIZED"
+        message: "Authentication is required to access this resource."
+        details: []
+        traceId: "trace-11223344-5566-7788"
+
+    ForbiddenError:
+      description: >
+        Returned when the authenticated principal does not have
+        sufficient permissions.
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          properties:
+            code:
+              type: string
+              const: "FORBIDDEN"
+      example:
+        code: "FORBIDDEN"
+        message: "You do not have permission to perform this action."
+        details: []
+        traceId: "trace-99aabbcc-ddee-ff00"
+
+    ConflictError:
+      description: >
+        Returned when the request conflicts with current server state
+        (e.g. duplicate slug, concurrent modification).
+      allOf:
+        - $ref: "#/components/schemas/ErrorResponse"
+        - type: object
+          properties:
+            code:
+              type: string
+              const: "CONFLICT"
+      example:
+        code: "CONFLICT"
+        message: "A resource with the same identifier already exists."
+        details: []
+        traceId: "trace-ffeeddcc-bbaa-9988"

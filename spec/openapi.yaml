@@ -1,0 +1,437 @@
+openapi: 3.1.0
+
+info:
+  title: EAF API
+  version: 1.0.0
+  description: >
+    Enterprise Application Framework (EAF) API. Provides multi-tenant identity
+    management, organisation hierarchy, device registration, role-based access
+    control, and system administration capabilities. All endpoints require a
+    valid tenant context supplied via the X-Tenant-Id request header unless
+    otherwise noted.
+  contact:
+    name: EAF Platform Team
+    email: platform@eaf.dev
+  license:
+    name: Proprietary
+    identifier: LicenseRef-EAF-Proprietary
+
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development
+  - url: https://api.staging.eaf.dev/api/v1
+    description: Staging
+  - url: https://api.eaf.dev/api/v1
+    description: Production
+
+# ---------------------------------------------------------------------------
+# Security
+# ---------------------------------------------------------------------------
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+
+components:
+  # --- Security Schemes (imported) ----------------------------------------
+  securitySchemes:
+    bearerAuth:
+      $ref: "./security/schemes.yaml#/securitySchemes/bearerAuth"
+    apiKeyAuth:
+      $ref: "./security/schemes.yaml#/securitySchemes/apiKeyAuth"
+
+  # --- Request Parameters -------------------------------------------------
+  parameters:
+    X-Tenant-Id:
+      name: X-Tenant-Id
+      in: header
+      required: true
+      description: >
+        Identifies the tenant context for the request. Every API call that
+        operates within a tenant boundary must include this header.
+      schema:
+        type: string
+        format: uuid
+        examples:
+          - "b3a1f2c4-5d6e-7f80-9a1b-2c3d4e5f6a7b"
+
+    X-Correlation-Id:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: >
+        Optional correlation identifier for distributed tracing. If omitted the
+        server will generate one and return it in the response headers.
+      schema:
+        type: string
+        format: uuid
+
+  # --- Reusable Responses -------------------------------------------------
+  responses:
+    BadRequest:
+      description: The request body or parameters are invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+    Forbidden:
+      description: The caller does not have permission to perform this action.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+    NotFound:
+      description: The requested resource does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+    Conflict:
+      description: The request conflicts with the current state of the resource.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+    TooManyRequests:
+      description: Rate limit exceeded. Retry after the period indicated in Retry-After header.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Seconds until the client may retry.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "./schemas/error.yaml#/Error"
+
+  # --- Schemas (imported) -------------------------------------------------
+  schemas:
+    # --- Auth ---
+    LoginRequest:
+      $ref: "./schemas/auth.yaml#/LoginRequest"
+    LoginResponse:
+      $ref: "./schemas/auth.yaml#/LoginResponse"
+    TokenRefreshRequest:
+      $ref: "./schemas/auth.yaml#/TokenRefreshRequest"
+    TokenRefreshResponse:
+      $ref: "./schemas/auth.yaml#/TokenRefreshResponse"
+    PasswordResetRequest:
+      $ref: "./schemas/auth.yaml#/PasswordResetRequest"
+    PasswordResetConfirm:
+      $ref: "./schemas/auth.yaml#/PasswordResetConfirm"
+    ChangePasswordRequest:
+      $ref: "./schemas/auth.yaml#/ChangePasswordRequest"
+
+    # --- OAuth ---
+    OAuthAuthorizeRequest:
+      $ref: "./schemas/oauth.yaml#/OAuthAuthorizeRequest"
+    OAuthTokenRequest:
+      $ref: "./schemas/oauth.yaml#/OAuthTokenRequest"
+    OAuthTokenResponse:
+      $ref: "./schemas/oauth.yaml#/OAuthTokenResponse"
+    OAuthClient:
+      $ref: "./schemas/oauth.yaml#/OAuthClient"
+    OAuthClientCreate:
+      $ref: "./schemas/oauth.yaml#/OAuthClientCreate"
+
+    # --- Organizations ---
+    Organization:
+      $ref: "./schemas/organization.yaml#/Organization"
+    OrganizationCreate:
+      $ref: "./schemas/organization.yaml#/OrganizationCreate"
+    OrganizationUpdate:
+      $ref: "./schemas/organization.yaml#/OrganizationUpdate"
+    OrganizationList:
+      $ref: "./schemas/organization.yaml#/OrganizationList"
+
+    # --- Teams ---
+    Team:
+      $ref: "./schemas/team.yaml#/Team"
+    TeamCreate:
+      $ref: "./schemas/team.yaml#/TeamCreate"
+    TeamUpdate:
+      $ref: "./schemas/team.yaml#/TeamUpdate"
+    TeamList:
+      $ref: "./schemas/team.yaml#/TeamList"
+    TeamMember:
+      $ref: "./schemas/team.yaml#/TeamMember"
+    TeamMemberAdd:
+      $ref: "./schemas/team.yaml#/TeamMemberAdd"
+
+    # --- Users ---
+    User:
+      $ref: "./schemas/user.yaml#/User"
+    UserCreate:
+      $ref: "./schemas/user.yaml#/UserCreate"
+    UserUpdate:
+      $ref: "./schemas/user.yaml#/UserUpdate"
+    UserList:
+      $ref: "./schemas/user.yaml#/UserList"
+    UserProfile:
+      $ref: "./schemas/user.yaml#/UserProfile"
+
+    # --- Devices ---
+    Device:
+      $ref: "./schemas/device.yaml#/Device"
+    DeviceCreate:
+      $ref: "./schemas/device.yaml#/DeviceCreate"
+    DeviceUpdate:
+      $ref: "./schemas/device.yaml#/DeviceUpdate"
+    DeviceList:
+      $ref: "./schemas/device.yaml#/DeviceList"
+
+    # --- Roles ---
+    Role:
+      $ref: "./schemas/role.yaml#/Role"
+    RoleCreate:
+      $ref: "./schemas/role.yaml#/RoleCreate"
+    RoleUpdate:
+      $ref: "./schemas/role.yaml#/RoleUpdate"
+    RoleList:
+      $ref: "./schemas/role.yaml#/RoleList"
+    RoleAssignment:
+      $ref: "./schemas/role.yaml#/RoleAssignment"
+
+    # --- Permissions ---
+    Permission:
+      $ref: "./schemas/permission.yaml#/Permission"
+    PermissionCreate:
+      $ref: "./schemas/permission.yaml#/PermissionCreate"
+    PermissionList:
+      $ref: "./schemas/permission.yaml#/PermissionList"
+    PermissionCheck:
+      $ref: "./schemas/permission.yaml#/PermissionCheck"
+    PermissionCheckResult:
+      $ref: "./schemas/permission.yaml#/PermissionCheckResult"
+
+    # --- API Keys ---
+    ApiKey:
+      $ref: "./schemas/apikey.yaml#/ApiKey"
+    ApiKeyCreate:
+      $ref: "./schemas/apikey.yaml#/ApiKeyCreate"
+    ApiKeyCreateResponse:
+      $ref: "./schemas/apikey.yaml#/ApiKeyCreateResponse"
+    ApiKeyList:
+      $ref: "./schemas/apikey.yaml#/ApiKeyList"
+
+    # --- Admin ---
+    TenantConfig:
+      $ref: "./schemas/admin.yaml#/TenantConfig"
+    TenantConfigUpdate:
+      $ref: "./schemas/admin.yaml#/TenantConfigUpdate"
+    AuditLogEntry:
+      $ref: "./schemas/admin.yaml#/AuditLogEntry"
+    AuditLogList:
+      $ref: "./schemas/admin.yaml#/AuditLogList"
+
+    # --- System ---
+    HealthCheck:
+      $ref: "./schemas/system.yaml#/HealthCheck"
+    SystemInfo:
+      $ref: "./schemas/system.yaml#/SystemInfo"
+
+    # --- Common ---
+    Error:
+      $ref: "./schemas/error.yaml#/Error"
+    Pagination:
+      $ref: "./schemas/common.yaml#/Pagination"
+    SortOrder:
+      $ref: "./schemas/common.yaml#/SortOrder"
+
+# ---------------------------------------------------------------------------
+# Tags
+# ---------------------------------------------------------------------------
+tags:
+  - name: Auth
+    description: >
+      Authentication endpoints including login, token refresh, password reset,
+      and multi-factor authentication flows.
+
+  - name: OAuth
+    description: >
+      OAuth 2.0 / OpenID Connect endpoints for third-party authorization,
+      token issuance, and client management.
+
+  - name: Organizations
+    description: >
+      Organization management within a tenant. Organizations represent the
+      top-level business entities.
+
+  - name: Teams
+    description: >
+      Team management including membership, hierarchy, and team-level
+      settings within an organization.
+
+  - name: Users
+    description: >
+      User lifecycle management -- creation, updates, profile retrieval,
+      activation, deactivation, and deletion.
+
+  - name: Devices
+    description: >
+      Device registration, management, and trust verification for accessing
+      the platform from known endpoints.
+
+  - name: Roles
+    description: >
+      Role definitions and role-to-user assignment. Roles aggregate
+      permissions into reusable bundles.
+
+  - name: Permissions
+    description: >
+      Fine-grained permission definitions and evaluation. Permissions
+      control access to individual resources and actions.
+
+  - name: API Keys
+    description: >
+      API key lifecycle management for service-to-service and external
+      integration authentication.
+
+  - name: Admin
+    description: >
+      Administrative operations including tenant configuration, feature
+      flags, audit log access, and system-wide settings.
+
+  - name: System
+    description: >
+      Operational endpoints for health checks, readiness probes, version
+      information, and runtime diagnostics.
+
+# ---------------------------------------------------------------------------
+# Paths  (each module is a separate file under paths/)
+# ---------------------------------------------------------------------------
+paths:
+  # --- Auth ---------------------------------------------------------------
+  /auth/login:
+    $ref: "./paths/auth.yaml#/~1auth~1login"
+  /auth/logout:
+    $ref: "./paths/auth.yaml#/~1auth~1logout"
+  /auth/token/refresh:
+    $ref: "./paths/auth.yaml#/~1auth~1token~1refresh"
+  /auth/password/reset:
+    $ref: "./paths/auth.yaml#/~1auth~1password~1reset"
+  /auth/password/reset/confirm:
+    $ref: "./paths/auth.yaml#/~1auth~1password~1reset~1confirm"
+  /auth/password/change:
+    $ref: "./paths/auth.yaml#/~1auth~1password~1change"
+  /auth/mfa/enable:
+    $ref: "./paths/auth.yaml#/~1auth~1mfa~1enable"
+  /auth/mfa/verify:
+    $ref: "./paths/auth.yaml#/~1auth~1mfa~1verify"
+
+  # --- OAuth --------------------------------------------------------------
+  /oauth/authorize:
+    $ref: "./paths/oauth.yaml#/~1oauth~1authorize"
+  /oauth/token:
+    $ref: "./paths/oauth.yaml#/~1oauth~1token"
+  /oauth/revoke:
+    $ref: "./paths/oauth.yaml#/~1oauth~1revoke"
+  /oauth/userinfo:
+    $ref: "./paths/oauth.yaml#/~1oauth~1userinfo"
+  /oauth/clients:
+    $ref: "./paths/oauth.yaml#/~1oauth~1clients"
+  /oauth/clients/{clientId}:
+    $ref: "./paths/oauth.yaml#/~1oauth~1clients~1{clientId}"
+
+  # --- Organizations ------------------------------------------------------
+  /organizations:
+    $ref: "./paths/organizations.yaml#/~1organizations"
+  /organizations/{organizationId}:
+    $ref: "./paths/organizations.yaml#/~1organizations~1{organizationId}"
+  /organizations/{organizationId}/members:
+    $ref: "./paths/organizations.yaml#/~1organizations~1{organizationId}~1members"
+
+  # --- Teams --------------------------------------------------------------
+  /teams:
+    $ref: "./paths/teams.yaml#/~1teams"
+  /teams/{teamId}:
+    $ref: "./paths/teams.yaml#/~1teams~1{teamId}"
+  /teams/{teamId}/members:
+    $ref: "./paths/teams.yaml#/~1teams~1{teamId}~1members"
+  /teams/{teamId}/members/{userId}:
+    $ref: "./paths/teams.yaml#/~1teams~1{teamId}~1members~1{userId}"
+
+  # --- Users --------------------------------------------------------------
+  /users:
+    $ref: "./paths/users.yaml#/~1users"
+  /users/{userId}:
+    $ref: "./paths/users.yaml#/~1users~1{userId}"
+  /users/{userId}/profile:
+    $ref: "./paths/users.yaml#/~1users~1{userId}~1profile"
+  /users/{userId}/roles:
+    $ref: "./paths/users.yaml#/~1users~1{userId}~1roles"
+  /users/{userId}/permissions:
+    $ref: "./paths/users.yaml#/~1users~1{userId}~1permissions"
+  /users/{userId}/devices:
+    $ref: "./paths/users.yaml#/~1users~1{userId}~1devices"
+  /users/me:
+    $ref: "./paths/users.yaml#/~1users~1me"
+
+  # --- Devices ------------------------------------------------------------
+  /devices:
+    $ref: "./paths/devices.yaml#/~1devices"
+  /devices/{deviceId}:
+    $ref: "./paths/devices.yaml#/~1devices~1{deviceId}"
+  /devices/{deviceId}/trust:
+    $ref: "./paths/devices.yaml#/~1devices~1{deviceId}~1trust"
+
+  # --- Roles --------------------------------------------------------------
+  /roles:
+    $ref: "./paths/roles.yaml#/~1roles"
+  /roles/{roleId}:
+    $ref: "./paths/roles.yaml#/~1roles~1{roleId}"
+  /roles/{roleId}/permissions:
+    $ref: "./paths/roles.yaml#/~1roles~1{roleId}~1permissions"
+  /roles/{roleId}/users:
+    $ref: "./paths/roles.yaml#/~1roles~1{roleId}~1users"
+
+  # --- Permissions --------------------------------------------------------
+  /permissions:
+    $ref: "./paths/permissions.yaml#/~1permissions"
+  /permissions/{permissionId}:
+    $ref: "./paths/permissions.yaml#/~1permissions~1{permissionId}"
+  /permissions/check:
+    $ref: "./paths/permissions.yaml#/~1permissions~1check"
+
+  # --- API Keys -----------------------------------------------------------
+  /apikeys:
+    $ref: "./paths/apikeys.yaml#/~1apikeys"
+  /apikeys/{apiKeyId}:
+    $ref: "./paths/apikeys.yaml#/~1apikeys~1{apiKeyId}"
+  /apikeys/{apiKeyId}/revoke:
+    $ref: "./paths/apikeys.yaml#/~1apikeys~1{apiKeyId}~1revoke"
+
+  # --- Admin --------------------------------------------------------------
+  /admin/tenants/{tenantId}/config:
+    $ref: "./paths/admin.yaml#/~1admin~1tenants~1{tenantId}~1config"
+  /admin/tenants/{tenantId}/features:
+    $ref: "./paths/admin.yaml#/~1admin~1tenants~1{tenantId}~1features"
+  /admin/audit-logs:
+    $ref: "./paths/admin.yaml#/~1admin~1audit-logs"
+  /admin/audit-logs/{entryId}:
+    $ref: "./paths/admin.yaml#/~1admin~1audit-logs~1{entryId}"
+
+  # --- System -------------------------------------------------------------
+  /system/health:
+    $ref: "./paths/system.yaml#/~1system~1health"
+  /system/ready:
+    $ref: "./paths/system.yaml#/~1system~1ready"
+  /system/info:
+    $ref: "./paths/system.yaml#/~1system~1info"

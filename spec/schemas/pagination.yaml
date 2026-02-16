@@ -1,0 +1,141 @@
+# Pagination Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Pagination Schemas
+  version: "1.0.0"
+  description: >
+    Reusable request and response schemas for cursor-free, page-based
+    pagination used across all list endpoints.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Sort direction enum
+    # ──────────────────────────────────────────────
+
+    SortDirection:
+      type: string
+      enum:
+        - asc
+        - desc
+      default: asc
+      description: Sort direction for ordered result sets.
+      example: "asc"
+
+    # ──────────────────────────────────────────────
+    # Paged request
+    # ──────────────────────────────────────────────
+
+    PagedRequest:
+      type: object
+      description: >
+        Query parameters accepted by every paginated list endpoint.
+        All fields are optional; the server applies sensible defaults.
+      properties:
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+          default: 1
+          description: The 1-based page number to retrieve.
+          example: 1
+        pageSize:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          default: 20
+          description: >
+            Number of items per page. Clamped to 100 on the server side.
+          example: 20
+        sortBy:
+          type: string
+          description: >
+            The field name to sort by. Allowed values are endpoint-specific
+            (typically "createdAt", "name", "email", etc.).
+          example: "createdAt"
+        sortDirection:
+          $ref: "#/components/schemas/SortDirection"
+        search:
+          type: string
+          maxLength: 256
+          description: >
+            Free-text search term. The server decides which fields are
+            searched (commonly name, email, description).
+          example: "acme"
+      example:
+        page: 1
+        pageSize: 20
+        sortBy: "createdAt"
+        sortDirection: "desc"
+        search: ""
+
+    # ──────────────────────────────────────────────
+    # Paged response (generic wrapper)
+    # ──────────────────────────────────────────────
+
+    PagedResponse:
+      type: object
+      description: >
+        Envelope returned by every paginated list endpoint.
+        The `items` array contains the current page of results;
+        the remaining fields convey pagination metadata.
+      properties:
+        items:
+          type: array
+          description: The slice of results for the current page.
+          items: {}
+        page:
+          type: integer
+          format: int32
+          minimum: 1
+          description: The current 1-based page number.
+          example: 1
+        pageSize:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+          description: The number of items requested per page.
+          example: 20
+        totalCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total number of items matching the query across all pages.
+          example: 142
+        totalPages:
+          type: integer
+          format: int32
+          minimum: 0
+          description: >
+            Total number of pages, computed as ceil(totalCount / pageSize).
+          example: 8
+        hasNextPage:
+          type: boolean
+          description: Whether a subsequent page of results exists.
+          example: true
+        hasPreviousPage:
+          type: boolean
+          description: Whether a preceding page of results exists.
+          example: false
+      required:
+        - items
+        - page
+        - pageSize
+        - totalCount
+        - totalPages
+        - hasNextPage
+        - hasPreviousPage
+      example:
+        items: []
+        page: 1
+        pageSize: 20
+        totalCount: 142
+        totalPages: 8
+        hasNextPage: true
+        hasPreviousPage: false

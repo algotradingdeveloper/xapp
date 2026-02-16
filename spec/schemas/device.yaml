@@ -1,0 +1,254 @@
+# Device Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Device Schemas
+  version: "1.0.0"
+  description: >
+    Schemas for managing trusted devices. Devices represent physical or
+    virtual clients that interact with the platform and can be
+    individually trusted or revoked.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Device metadata
+    # ──────────────────────────────────────────────
+
+    DeviceMetadata:
+      type: object
+      description: >
+        Free-form metadata associated with a device, such as browser
+        user-agent details, hardware info, or client app version.
+      properties:
+        userAgent:
+          type: string
+          description: The User-Agent header string from the device.
+          example: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+        appVersion:
+          type: string
+          description: Version of the client application.
+          example: "2.4.1"
+        ipAddress:
+          type: string
+          description: >
+            Last known IP address of the device. Populated server-side.
+          example: "203.0.113.42"
+        location:
+          type: string
+          description: >
+            Approximate geographic location derived from IP geolocation.
+          example: "San Francisco, CA, US"
+      additionalProperties: true
+
+    # ──────────────────────────────────────────────
+    # Full entity
+    # ──────────────────────────────────────────────
+
+    Device:
+      type: object
+      description: Full device entity with all fields.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        organizationId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+          description: The organization this device is registered under.
+        userId:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: >
+            The user who owns this device. Null for shared or
+            unassigned devices.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Human-friendly name for the device.
+          example: "Alice's MacBook Pro"
+        deviceType:
+          type: string
+          maxLength: 64
+          description: >
+            Category of device (e.g. "desktop", "mobile", "tablet",
+            "server", "iot").
+          example: "desktop"
+        platform:
+          type: string
+          maxLength: 128
+          description: >
+            Operating system or runtime environment
+            (e.g. "macOS 15.2", "iOS 19.0", "Windows 11").
+          example: "macOS 15.2"
+        deviceIdentifier:
+          type: string
+          maxLength: 256
+          description: >
+            Stable, client-generated unique identifier for the device.
+            Used for device recognition across sessions.
+          example: "device-fp-abc123def456"
+        isTrusted:
+          type: boolean
+          description: >
+            Whether this device has been explicitly marked as trusted.
+            Trusted devices may bypass certain security checks
+            (e.g. step-up MFA).
+          example: true
+        lastSeenAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          description: >
+            The last time the device was seen making an authenticated
+            request. Null if the device has never been used.
+          example: "2026-02-10T14:22:00Z"
+        metadata:
+          oneOf:
+            - $ref: "#/components/schemas/DeviceMetadata"
+            - type: "null"
+          description: >
+            Optional free-form metadata associated with the device.
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: null
+      required:
+        - id
+        - organizationId
+        - name
+        - deviceType
+        - platform
+        - deviceIdentifier
+        - isTrusted
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        id: "c3d4e5f6-a7b8-4c9d-0e1f-2a3b4c5d6e7f"
+        organizationId: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        userId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        name: "Alice's MacBook Pro"
+        deviceType: "desktop"
+        platform: "macOS 15.2"
+        deviceIdentifier: "device-fp-abc123def456"
+        isTrusted: true
+        lastSeenAt: "2026-02-10T14:22:00Z"
+        metadata:
+          userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+          appVersion: "2.4.1"
+          ipAddress: "203.0.113.42"
+          location: "San Francisco, CA, US"
+        createdAt: "2026-01-15T09:00:00Z"
+        updatedAt: "2026-02-10T14:22:00Z"
+        isDeleted: false
+        deletedAt: null
+
+    # ──────────────────────────────────────────────
+    # Create request
+    # ──────────────────────────────────────────────
+
+    CreateDeviceRequest:
+      type: object
+      description: >
+        Payload to register a new device. Typically called by the
+        client SDK during first authentication from an unknown device.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Human-friendly device name.
+          example: "Bob's iPhone"
+        deviceType:
+          type: string
+          maxLength: 64
+          description: Category of the device.
+          example: "mobile"
+        platform:
+          type: string
+          maxLength: 128
+          description: OS or runtime information.
+          example: "iOS 19.0"
+        deviceIdentifier:
+          type: string
+          maxLength: 256
+          description: >
+            Stable, client-generated unique identifier.
+          example: "device-fp-xyz789uvw012"
+        userId:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: >
+            Owner of the device. If omitted the device is unassigned.
+        metadata:
+          oneOf:
+            - $ref: "#/components/schemas/DeviceMetadata"
+            - type: "null"
+          description: Optional metadata about the device.
+      required:
+        - name
+        - deviceType
+        - platform
+        - deviceIdentifier
+      example:
+        name: "Bob's iPhone"
+        deviceType: "mobile"
+        platform: "iOS 19.0"
+        deviceIdentifier: "device-fp-xyz789uvw012"
+        userId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        metadata:
+          userAgent: "XappMobile/2.4.1 iOS/19.0"
+          appVersion: "2.4.1"
+
+    # ──────────────────────────────────────────────
+    # Update request
+    # ──────────────────────────────────────────────
+
+    UpdateDeviceRequest:
+      type: object
+      description: >
+        Partial update payload for a device. Only provided fields
+        are modified.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: Updated human-friendly name.
+          example: "Bob's Work iPhone"
+        isTrusted:
+          type: boolean
+          description: >
+            Set or revoke trust for this device. Revoking trust may
+            require re-verification on the next authentication.
+          example: false
+        userId:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: >
+            Reassign or unassign the device owner. Set to null to
+            make the device unassigned.
+        metadata:
+          oneOf:
+            - $ref: "#/components/schemas/DeviceMetadata"
+            - type: "null"
+          description: >
+            Replace device metadata. Set to null to clear.
+      example:
+        name: "Bob's Work iPhone"
+        isTrusted: false

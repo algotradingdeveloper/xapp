@@ -1,0 +1,319 @@
+# Role & Permission Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Role & Permission Schemas
+  version: "1.0.0"
+  description: >
+    Schemas for role-based access control (RBAC). Roles group
+    permissions; permissions represent fine-grained actions within
+    functional modules.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Permission
+    # ──────────────────────────────────────────────
+
+    Permission:
+      type: object
+      description: >
+        A single permission representing an action within a module.
+        Permissions follow the convention "module.action"
+        (e.g. "users.read", "teams.write", "billing.manage").
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          minLength: 3
+          maxLength: 128
+          pattern: "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"
+          description: >
+            Machine-readable permission identifier. Uses dot-separated
+            module.action format, all lowercase.
+          example: "users.read"
+        displayName:
+          type: string
+          maxLength: 256
+          description: Human-friendly label for the permission.
+          example: "Read Users"
+        module:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: >
+            The functional module this permission belongs to
+            (e.g. "users", "teams", "billing", "api_keys").
+          example: "users"
+        isSystem:
+          type: boolean
+          description: >
+            Whether this is a built-in system permission that cannot
+            be modified or deleted.
+          example: true
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: null
+      required:
+        - id
+        - name
+        - displayName
+        - module
+        - isSystem
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        id: "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+        name: "users.read"
+        displayName: "Read Users"
+        module: "users"
+        isSystem: true
+        createdAt: "2026-01-01T00:00:00Z"
+        updatedAt: "2026-01-01T00:00:00Z"
+        isDeleted: false
+        deletedAt: null
+
+    # ──────────────────────────────────────────────
+    # Role (with permissions)
+    # ──────────────────────────────────────────────
+
+    Role:
+      type: object
+      description: >
+        A role groups a set of permissions. Roles can be scoped to an
+        organization or be system-wide (organizationId is null for
+        system roles).
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        organizationId:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: >
+            The organization this role belongs to. Null for system-wide
+            roles that are available to all organizations.
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: "^[a-z][a-z0-9_-]*$"
+          description: >
+            Machine-readable role name. Lowercase, alphanumeric with
+            hyphens and underscores.
+          example: "admin"
+        displayName:
+          type: string
+          maxLength: 256
+          description: Human-friendly label for the role.
+          example: "Administrator"
+        isSystem:
+          type: boolean
+          description: >
+            Whether this is a built-in system role. System roles cannot
+            be modified or deleted.
+          example: false
+        permissions:
+          type: array
+          description: The permissions granted by this role.
+          items:
+            $ref: "#/components/schemas/Permission"
+          example:
+            - id: "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+              name: "users.read"
+              displayName: "Read Users"
+              module: "users"
+              isSystem: true
+              createdAt: "2026-01-01T00:00:00Z"
+              updatedAt: "2026-01-01T00:00:00Z"
+              isDeleted: false
+              deletedAt: null
+            - id: "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"
+              name: "users.write"
+              displayName: "Write Users"
+              module: "users"
+              isSystem: true
+              createdAt: "2026-01-01T00:00:00Z"
+              updatedAt: "2026-01-01T00:00:00Z"
+              isDeleted: false
+              deletedAt: null
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: null
+      required:
+        - id
+        - name
+        - displayName
+        - isSystem
+        - permissions
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        id: "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+        organizationId: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        name: "admin"
+        displayName: "Administrator"
+        isSystem: false
+        permissions:
+          - id: "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+            name: "users.read"
+            displayName: "Read Users"
+            module: "users"
+            isSystem: true
+            createdAt: "2026-01-01T00:00:00Z"
+            updatedAt: "2026-01-01T00:00:00Z"
+            isDeleted: false
+            deletedAt: null
+          - id: "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"
+            name: "users.write"
+            displayName: "Write Users"
+            module: "users"
+            isSystem: true
+            createdAt: "2026-01-01T00:00:00Z"
+            updatedAt: "2026-01-01T00:00:00Z"
+            isDeleted: false
+            deletedAt: null
+        createdAt: "2026-01-05T10:00:00Z"
+        updatedAt: "2026-02-01T11:00:00Z"
+        isDeleted: false
+        deletedAt: null
+
+    # ──────────────────────────────────────────────
+    # Create role request
+    # ──────────────────────────────────────────────
+
+    CreateRoleRequest:
+      type: object
+      description: >
+        Payload to create a new custom role within an organization.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 64
+          pattern: "^[a-z][a-z0-9_-]*$"
+          description: >
+            Machine-readable role name (must be unique within the
+            organization).
+          example: "developer"
+        displayName:
+          type: string
+          maxLength: 256
+          description: Human-friendly label for the role.
+          example: "Developer"
+        permissionIds:
+          type: array
+          description: >
+            List of permission IDs to assign to this role on creation.
+          items:
+            $ref: "common.yaml#/components/schemas/UuidId"
+          minItems: 1
+          example:
+            - "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+            - "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"
+      required:
+        - name
+        - displayName
+        - permissionIds
+      example:
+        name: "developer"
+        displayName: "Developer"
+        permissionIds:
+          - "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+          - "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"
+
+    # ──────────────────────────────────────────────
+    # Update role request
+    # ──────────────────────────────────────────────
+
+    UpdateRoleRequest:
+      type: object
+      description: >
+        Partial update payload for a role. System roles cannot be
+        updated. Only provided fields are modified.
+      properties:
+        displayName:
+          type: string
+          maxLength: 256
+          description: Updated display name.
+          example: "Senior Developer"
+        permissionIds:
+          type: array
+          description: >
+            Replaces the full set of permissions for this role.
+            All previous assignments are removed and replaced
+            with this list.
+          items:
+            $ref: "common.yaml#/components/schemas/UuidId"
+          minItems: 1
+          example:
+            - "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+            - "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"
+      example:
+        displayName: "Senior Developer"
+        permissionIds:
+          - "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+          - "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c"
+
+    # ──────────────────────────────────────────────
+    # Role-permission assignment
+    # ──────────────────────────────────────────────
+
+    RolePermissionAssignment:
+      type: object
+      description: >
+        Represents the assignment of a permission to a role. Used
+        when listing or modifying a role's permission set.
+      properties:
+        roleId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        permissionId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        permissionName:
+          type: string
+          description: The permission's machine-readable name.
+          example: "users.read"
+        permissionDisplayName:
+          type: string
+          description: The permission's human-friendly label.
+          example: "Read Users"
+        assignedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+          description: When the permission was assigned to the role.
+      required:
+        - roleId
+        - permissionId
+        - permissionName
+        - assignedAt
+      example:
+        roleId: "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+        permissionId: "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b"
+        permissionName: "users.read"
+        permissionDisplayName: "Read Users"
+        assignedAt: "2026-01-05T10:00:00Z"

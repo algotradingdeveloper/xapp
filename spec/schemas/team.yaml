@@ -1,0 +1,238 @@
+# Team Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Team Schemas
+  version: "1.0.0"
+  description: >
+    Schemas for team management including teams, team membership,
+    and related CRUD operations.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Team member role enum
+    # ──────────────────────────────────────────────
+
+    TeamMemberRole:
+      type: string
+      enum:
+        - member
+        - lead
+        - admin
+      description: >
+        The role a user holds within a team.
+        - member: standard team participant.
+        - lead: team lead with elevated visibility.
+        - admin: can manage team membership and settings.
+      example: "member"
+
+    # ──────────────────────────────────────────────
+    # Full entity (with member count)
+    # ──────────────────────────────────────────────
+
+    Team:
+      type: object
+      description: >
+        Full team entity including a computed member count.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        organizationId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+          description: The organization this team belongs to.
+        name:
+          type: string
+          minLength: 2
+          maxLength: 128
+          description: Team name (unique within the organization).
+          example: "Platform Engineering"
+        description:
+          oneOf:
+            - type: string
+              maxLength: 1024
+            - type: "null"
+          description: Optional description of the team's purpose.
+          example: "Responsible for internal developer tools and CI/CD."
+        isActive:
+          type: boolean
+          description: Whether the team is currently active.
+          example: true
+        memberCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: >
+            The current number of active members in the team.
+            Computed server-side; not stored directly.
+          readOnly: true
+          example: 8
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: null
+      required:
+        - id
+        - organizationId
+        - name
+        - isActive
+        - memberCount
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        id: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"
+        organizationId: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        name: "Platform Engineering"
+        description: "Responsible for internal developer tools and CI/CD."
+        isActive: true
+        memberCount: 8
+        createdAt: "2026-01-12T09:00:00Z"
+        updatedAt: "2026-02-01T11:00:00Z"
+        isDeleted: false
+        deletedAt: null
+
+    # ──────────────────────────────────────────────
+    # Create request
+    # ──────────────────────────────────────────────
+
+    CreateTeamRequest:
+      type: object
+      description: Payload to create a new team within an organization.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 128
+          description: Team name (must be unique within the organization).
+          example: "Platform Engineering"
+        description:
+          oneOf:
+            - type: string
+              maxLength: 1024
+            - type: "null"
+          description: Optional team description.
+          example: "Responsible for internal developer tools and CI/CD."
+      required:
+        - name
+      example:
+        name: "Platform Engineering"
+        description: "Responsible for internal developer tools and CI/CD."
+
+    # ──────────────────────────────────────────────
+    # Update request
+    # ──────────────────────────────────────────────
+
+    UpdateTeamRequest:
+      type: object
+      description: >
+        Partial update payload for a team. Only provided fields
+        are modified.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 128
+          description: Updated team name.
+          example: "Platform & Infra Engineering"
+        description:
+          oneOf:
+            - type: string
+              maxLength: 1024
+            - type: "null"
+          description: Updated description. Set to null to clear.
+          example: "Merged platform and infrastructure teams."
+        isActive:
+          type: boolean
+          description: Activate or deactivate the team.
+          example: true
+      example:
+        name: "Platform & Infra Engineering"
+        description: "Merged platform and infrastructure teams."
+
+    # ──────────────────────────────────────────────
+    # Team member
+    # ──────────────────────────────────────────────
+
+    TeamMember:
+      type: object
+      description: >
+        Represents a user's membership in a team, including their
+        role and basic profile information.
+      properties:
+        teamId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        userId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        role:
+          $ref: "#/components/schemas/TeamMemberRole"
+        joinedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+          description: When the user was added to the team.
+        username:
+          type: string
+          description: The member's username (denormalized for convenience).
+          example: "alice_wonder"
+        email:
+          type: string
+          format: email
+          description: The member's email (denormalized for convenience).
+          example: "alice@acme.io"
+        firstName:
+          type: string
+          description: The member's first name.
+          example: "Alice"
+        lastName:
+          type: string
+          description: The member's last name.
+          example: "Wonder"
+      required:
+        - teamId
+        - userId
+        - role
+        - joinedAt
+      example:
+        teamId: "b2c3d4e5-f6a7-4b8c-9d0e-1f2a3b4c5d6e"
+        userId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        role: "lead"
+        joinedAt: "2026-01-15T10:00:00Z"
+        username: "alice_wonder"
+        email: "alice@acme.io"
+        firstName: "Alice"
+        lastName: "Wonder"
+
+    # ──────────────────────────────────────────────
+    # Add member request
+    # ──────────────────────────────────────────────
+
+    AddTeamMemberRequest:
+      type: object
+      description: >
+        Payload to add a user to a team. The user must belong to
+        the same organization as the team.
+      properties:
+        userId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+          description: The ID of the user to add to the team.
+        role:
+          $ref: "#/components/schemas/TeamMemberRole"
+          default: "member"
+          description: >
+            Role to assign within the team. Defaults to "member".
+      required:
+        - userId
+      example:
+        userId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        role: "member"

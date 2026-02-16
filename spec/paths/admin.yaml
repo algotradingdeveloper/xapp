@@ -1,0 +1,993 @@
+# SuperAdmin Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # Cross-tenant organization management
+  # ──────────────────────────────────────────────
+
+  /api/v1/admin/organizations:
+    get:
+      operationId: adminListOrganizations
+      summary: List all organizations (cross-tenant)
+      description: >
+        Returns a paginated list of all organizations across the entire
+        platform. This endpoint is restricted to users with the SuperAdmin
+        role and provides cross-tenant visibility.
+      tags:
+        - Admin
+        - Organizations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter organizations by name or slug (case-insensitive partial match).
+          schema:
+            type: string
+            example: "acme"
+        - name: status
+          in: query
+          required: false
+          description: Filter by organization status.
+          schema:
+            type: string
+            enum: [active, suspended, archived]
+        - name: plan
+          in: query
+          required: false
+          description: Filter by subscription plan.
+          schema:
+            type: string
+            enum: [free, starter, professional, enterprise]
+        - name: createdAfter
+          in: query
+          required: false
+          description: Filter organizations created after this timestamp.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        - name: createdBefore
+          in: query
+          required: false
+          description: Filter organizations created before this timestamp.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        - $ref: "#/components/parameters/SortByParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+      responses:
+        "200":
+          description: Paginated list of all organizations.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminOrganizationSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: adminCreateOrganization
+      summary: Create an organization (admin)
+      description: >
+        Creates a new organization with full administrative control over all
+        settings. Unlike the regular organization creation endpoint, this
+        allows setting any plan, status, and advanced configuration. Requires
+        SuperAdmin role.
+      tags:
+        - Admin
+        - Organizations
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCreateOrganizationRequest"
+      responses:
+        "201":
+          description: Organization created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrganization"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # System statistics
+  # ──────────────────────────────────────────────
+
+  /api/v1/admin/stats:
+    get:
+      operationId: getSystemStats
+      summary: Get system statistics
+      description: >
+        Returns aggregate statistics about the platform, including total
+        counts of organizations, users, devices, and active sessions. Also
+        includes resource utilization metrics. Requires SuperAdmin role.
+      tags:
+        - Admin
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: Time period for time-series statistics.
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d, 90d]
+            default: "24h"
+      responses:
+        "200":
+          description: System statistics.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemStats"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # Audit log
+  # ──────────────────────────────────────────────
+
+  /api/v1/admin/audit-log:
+    get:
+      operationId: getAuditLog
+      summary: Get audit log
+      description: >
+        Returns a paginated, filterable audit log of security-relevant
+        events across the platform. Supports filtering by actor, action,
+        resource, organization, and time range. Requires SuperAdmin role.
+      tags:
+        - Admin
+        - Audit
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: actorId
+          in: query
+          required: false
+          description: Filter by the user who performed the action.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        - name: action
+          in: query
+          required: false
+          description: >
+            Filter by action type (e.g., user.login, user.created,
+            role.assigned, org.updated).
+          schema:
+            type: string
+            example: "user.login"
+        - name: resource
+          in: query
+          required: false
+          description: Filter by resource type.
+          schema:
+            type: string
+            enum: [user, organization, team, role, device, api_key, system]
+        - name: resourceId
+          in: query
+          required: false
+          description: Filter by specific resource ID.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        - name: organizationId
+          in: query
+          required: false
+          description: Filter by organization.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        - name: status
+          in: query
+          required: false
+          description: Filter by outcome status.
+          schema:
+            type: string
+            enum: [success, failure, error]
+        - name: startTime
+          in: query
+          required: false
+          description: Filter events after this timestamp (inclusive).
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        - name: endTime
+          in: query
+          required: false
+          description: Filter events before this timestamp (inclusive).
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        - name: sortOrder
+          in: query
+          required: false
+          description: Sort direction by timestamp.
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: "desc"
+      responses:
+        "200":
+          description: Paginated audit log entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditLogEntry"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # System configuration
+  # ──────────────────────────────────────────────
+
+  /api/v1/admin/system/config:
+    post:
+      operationId: updateSystemConfig
+      summary: Update system configuration
+      description: >
+        Updates platform-wide system configuration. Changes take effect
+        immediately or after the specified delay. All configuration changes
+        are recorded in the audit log. Requires SuperAdmin role.
+      tags:
+        - Admin
+        - System
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSystemConfigRequest"
+      responses:
+        "200":
+          description: System configuration updated successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - config
+                  - updatedAt
+                  - updatedBy
+                properties:
+                  config:
+                    $ref: "#/components/schemas/SystemConfig"
+                  updatedAt:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  updatedBy:
+                    $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                  message:
+                    type: string
+                    example: "System configuration updated successfully."
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number (1-based).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    PageSizeParam:
+      name: pageSize
+      in: query
+      required: false
+      description: Number of items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    SortByParam:
+      name: sortBy
+      in: query
+      required: false
+      description: Field to sort by.
+      schema:
+        type: string
+        enum: [name, createdAt, updatedAt, plan, status]
+        default: "createdAt"
+
+    SortOrderParam:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort direction.
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: "desc"
+
+  schemas:
+
+    # ── Admin organization schemas ────────────
+
+    AdminOrganization:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - plan
+        - ownerId
+        - createdAt
+        - updatedAt
+        - isDeleted
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Acme Corp"
+        slug:
+          type: string
+          example: "acme-corp"
+        description:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, suspended, archived]
+          example: "active"
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+          example: "enterprise"
+        ownerId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        ownerEmail:
+          type: string
+          format: email
+          example: "ceo@acme.com"
+        memberCount:
+          type: integer
+          example: 150
+        teamCount:
+          type: integer
+          example: 12
+        deviceCount:
+          type: integer
+          example: 230
+        settings:
+          type: object
+          properties:
+            defaultRole:
+              type: string
+            mfaRequired:
+              type: boolean
+            sessionTimeoutMinutes:
+              type: integer
+            allowedDomains:
+              type: array
+              items:
+                type: string
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+        deletedAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+
+    AdminOrganizationSummary:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - plan
+        - memberCount
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Acme Corp"
+        slug:
+          type: string
+          example: "acme-corp"
+        status:
+          type: string
+          enum: [active, suspended, archived]
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+        ownerEmail:
+          type: string
+          format: email
+        memberCount:
+          type: integer
+          example: 150
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    AdminCreateOrganizationRequest:
+      type: object
+      required:
+        - name
+        - ownerId
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Acme Corp"
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+          description: URL-safe slug. Auto-generated from name if omitted.
+        description:
+          type: string
+          maxLength: 1000
+        ownerId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+          default: "free"
+        status:
+          type: string
+          enum: [active, suspended]
+          default: "active"
+        settings:
+          type: object
+          properties:
+            defaultRole:
+              type: string
+            mfaRequired:
+              type: boolean
+            sessionTimeoutMinutes:
+              type: integer
+              minimum: 5
+              maximum: 43200
+            allowedDomains:
+              type: array
+              items:
+                type: string
+            maxUsers:
+              type: integer
+              minimum: 1
+              description: Maximum number of users allowed in the organization.
+            maxApiKeys:
+              type: integer
+              minimum: 1
+              description: Maximum number of API keys allowed.
+
+    # ── System statistics schemas ─────────────
+
+    SystemStats:
+      type: object
+      required:
+        - totals
+        - period
+        - collectedAt
+      properties:
+        totals:
+          type: object
+          required:
+            - organizations
+            - users
+            - teams
+            - devices
+            - apiKeys
+            - activeSessions
+          properties:
+            organizations:
+              type: integer
+              description: Total organizations on the platform.
+              example: 342
+            users:
+              type: integer
+              description: Total registered users.
+              example: 8750
+            activeUsers:
+              type: integer
+              description: Users with status "active".
+              example: 7200
+            teams:
+              type: integer
+              description: Total teams.
+              example: 1250
+            devices:
+              type: integer
+              description: Total registered devices.
+              example: 15000
+            trustedDevices:
+              type: integer
+              description: Devices with trusted status.
+              example: 12000
+            apiKeys:
+              type: integer
+              description: Total API keys.
+              example: 560
+            activeApiKeys:
+              type: integer
+              description: API keys with active status.
+              example: 480
+            activeSessions:
+              type: integer
+              description: Currently active user sessions.
+              example: 3200
+        period:
+          type: object
+          description: Statistics for the requested time period.
+          properties:
+            label:
+              type: string
+              example: "24h"
+            newUsers:
+              type: integer
+              description: New users registered in the period.
+              example: 45
+            newOrganizations:
+              type: integer
+              description: New organizations created in the period.
+              example: 3
+            loginAttempts:
+              type: integer
+              description: Total login attempts in the period.
+              example: 12500
+            failedLogins:
+              type: integer
+              description: Failed login attempts in the period.
+              example: 320
+            apiRequests:
+              type: integer
+              description: Total API requests in the period.
+              example: 1500000
+        resources:
+          type: object
+          description: Resource utilization metrics.
+          properties:
+            cpuUsagePercent:
+              type: number
+              format: float
+              example: 42.5
+            memoryUsagePercent:
+              type: number
+              format: float
+              example: 68.2
+            diskUsagePercent:
+              type: number
+              format: float
+              example: 55.1
+            databaseConnections:
+              type: integer
+              example: 120
+            cacheHitRate:
+              type: number
+              format: float
+              description: Cache hit rate as a percentage.
+              example: 94.7
+        collectedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    # ── Audit log schemas ─────────────────────
+
+    AuditLogEntry:
+      type: object
+      required:
+        - id
+        - action
+        - actorId
+        - resource
+        - status
+        - timestamp
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        action:
+          type: string
+          description: >
+            The action that was performed, in `resource.verb` format.
+          example: "user.login"
+        actorId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        actorEmail:
+          type: string
+          format: email
+          description: Email of the user who performed the action.
+          example: "jane.doe@example.com"
+        actorType:
+          type: string
+          enum: [user, api_key, system]
+          description: Type of the actor.
+          example: "user"
+        resource:
+          type: string
+          enum: [user, organization, team, role, device, api_key, system]
+          description: The resource type affected.
+          example: "user"
+        resourceId:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: ID of the specific resource affected.
+        organizationId:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: Organization context of the action.
+        status:
+          type: string
+          enum: [success, failure, error]
+          description: Outcome of the action.
+          example: "success"
+        ipAddress:
+          type: string
+          nullable: true
+          description: IP address of the request.
+          example: "192.168.1.42"
+        userAgent:
+          type: string
+          nullable: true
+          description: User-Agent of the request.
+          example: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+        changes:
+          type: object
+          nullable: true
+          description: >
+            Diff of changes made, with `before` and `after` values.
+          properties:
+            before:
+              type: object
+              additionalProperties: true
+            after:
+              type: object
+              additionalProperties: true
+          example:
+            before:
+              status: "active"
+            after:
+              status: "suspended"
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          nullable: true
+          description: Additional context about the action.
+          example:
+            reason: "Suspicious activity detected"
+        requestId:
+          type: string
+          description: Correlation ID for the originating request.
+          example: "req_abc123def456"
+        timestamp:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    # ── System config schemas ─────────────────
+
+    SystemConfig:
+      type: object
+      properties:
+        auth:
+          type: object
+          properties:
+            accessTokenTtlSeconds:
+              type: integer
+              description: Access token time-to-live in seconds.
+              example: 3600
+            refreshTokenTtlSeconds:
+              type: integer
+              description: Refresh token time-to-live in seconds.
+              example: 2592000
+            maxLoginAttempts:
+              type: integer
+              description: Max failed login attempts before account lockout.
+              example: 5
+            lockoutDurationMinutes:
+              type: integer
+              description: Account lockout duration in minutes.
+              example: 30
+            passwordMinLength:
+              type: integer
+              description: Minimum password length.
+              example: 12
+            mfaEnforcement:
+              type: string
+              enum: [disabled, optional, required]
+              description: Platform-wide MFA enforcement policy.
+              example: "optional"
+        security:
+          type: object
+          properties:
+            rateLimitRequestsPerMinute:
+              type: integer
+              description: Global rate limit per IP per minute.
+              example: 100
+            corsAllowedOrigins:
+              type: array
+              items:
+                type: string
+              example: ["https://app.example.com", "https://admin.example.com"]
+            sessionInactivityTimeoutMinutes:
+              type: integer
+              description: Session timeout after inactivity.
+              example: 30
+        registration:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              description: Whether self-service registration is enabled.
+              example: true
+            requireEmailVerification:
+              type: boolean
+              example: true
+            allowedEmailDomains:
+              type: array
+              items:
+                type: string
+              description: >
+                Restrict registration to these email domains. Empty means
+                all domains are allowed.
+              example: []
+        maintenance:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+              description: Whether maintenance mode is active.
+              example: false
+            message:
+              type: string
+              nullable: true
+              description: Message shown during maintenance.
+              example: null
+
+    UpdateSystemConfigRequest:
+      type: object
+      minProperties: 1
+      description: >
+        Partial update of system configuration. Only provided sections and
+        fields are updated; omitted sections remain unchanged.
+      properties:
+        auth:
+          type: object
+          properties:
+            accessTokenTtlSeconds:
+              type: integer
+              minimum: 300
+              maximum: 86400
+            refreshTokenTtlSeconds:
+              type: integer
+              minimum: 3600
+              maximum: 7776000
+            maxLoginAttempts:
+              type: integer
+              minimum: 1
+              maximum: 20
+            lockoutDurationMinutes:
+              type: integer
+              minimum: 1
+              maximum: 1440
+            passwordMinLength:
+              type: integer
+              minimum: 8
+              maximum: 128
+            mfaEnforcement:
+              type: string
+              enum: [disabled, optional, required]
+        security:
+          type: object
+          properties:
+            rateLimitRequestsPerMinute:
+              type: integer
+              minimum: 10
+              maximum: 10000
+            corsAllowedOrigins:
+              type: array
+              items:
+                type: string
+                format: uri
+            sessionInactivityTimeoutMinutes:
+              type: integer
+              minimum: 5
+              maximum: 1440
+        registration:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            requireEmailVerification:
+              type: boolean
+            allowedEmailDomains:
+              type: array
+              items:
+                type: string
+        maintenance:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            message:
+              type: string
+              maxLength: 1000
+              nullable: true
+
+    # ── Common schemas ────────────────────────
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        totalItems:
+          type: integer
+          example: 342
+        totalPages:
+          type: integer
+          example: 18
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequest:
+      description: The request is malformed or missing required fields.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: >
+        The authenticated user does not have SuperAdmin privileges.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "FORBIDDEN"
+            message: "This endpoint requires SuperAdmin privileges."
+            statusCode: 403
+
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Conflict:
+      description: The request conflicts with current state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    UnprocessableEntity:
+      description: The request is well-formed but semantically invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

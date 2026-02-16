@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\EAF.Core\EAF.Core.csproj" />
+    <ProjectReference Include="..\EAF.Shared\EAF.Shared.csproj" />
+    <ProjectReference Include="..\EAF.Infrastructure\EAF.Infrastructure.csproj" />
+    <ProjectReference Include="..\EAF.Modules.Identity\EAF.Modules.Identity.csproj" />
+    <ProjectReference Include="..\EAF.Modules.Organizations\EAF.Modules.Organizations.csproj" />
+    <ProjectReference Include="..\EAF.Modules.Teams\EAF.Modules.Teams.csproj" />
+    <ProjectReference Include="..\EAF.Modules.Users\EAF.Modules.Users.csproj" />
+    <ProjectReference Include="..\EAF.Modules.Devices\EAF.Modules.Devices.csproj" />
+    <ProjectReference Include="..\EAF.Modules.Roles\EAF.Modules.Roles.csproj" />
+    <ProjectReference Include="..\EAF.Modules.ApiKeys\EAF.Modules.ApiKeys.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Hangfire.AspNetCore" />
+    <PackageReference Include="FluentValidation.AspNetCore" />
+  </ItemGroup>
+
+</Project>

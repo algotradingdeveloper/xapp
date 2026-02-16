@@ -1,0 +1,107 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EAF.Desktop.ViewModels"
+        xmlns:views="using:EAF.Desktop.Views"
+        x:Class="EAF.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="EAF Desktop"
+        Width="1200"
+        Height="800"
+        MinWidth="900"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel />
+    </Design.DataContext>
+
+    <DockPanel>
+        <!-- Status Bar -->
+        <Border DockPanel.Dock="Bottom"
+                Background="#F3F4F6"
+                BorderBrush="#E5E7EB"
+                BorderThickness="0,1,0,0"
+                Padding="12,4">
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="11"
+                       Foreground="#6B7280" />
+        </Border>
+
+        <!-- Main Content -->
+        <Panel>
+            <!-- Login View (shown when not authenticated) -->
+            <views:LoginView IsVisible="{Binding !IsAuthenticated}"
+                             DataContext="{Binding CurrentView}" />
+
+            <!-- Dashboard Shell (shown when authenticated) -->
+            <DockPanel IsVisible="{Binding IsAuthenticated}">
+                <!-- Sidebar -->
+                <Border DockPanel.Dock="Left"
+                        Width="220"
+                        Background="White"
+                        BorderBrush="#E5E7EB"
+                        BorderThickness="0,0,1,0">
+                    <DockPanel>
+                        <!-- Logo -->
+                        <Border DockPanel.Dock="Top"
+                                Padding="16,12"
+                                BorderBrush="#E5E7EB"
+                                BorderThickness="0,0,0,1">
+                            <TextBlock Text="EAF Desktop"
+                                       FontSize="16"
+                                       FontWeight="Bold"
+                                       Foreground="#111827" />
+                        </Border>
+
+                        <!-- Logout Button -->
+                        <Border DockPanel.Dock="Bottom"
+                                Padding="8"
+                                BorderBrush="#E5E7EB"
+                                BorderThickness="0,1,0,0">
+                            <Button Content="Log Out"
+                                    Command="{Binding LogoutCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" />
+                        </Border>
+
+                        <!-- Navigation -->
+                        <StackPanel Margin="8,8">
+                            <Button Content="Dashboard"
+                                    Command="{Binding NavigateToDashboardCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="12,8"
+                                    Margin="0,2"
+                                    Classes="nav" />
+                            <Button Content="Users"
+                                    Command="{Binding NavigateToUsersCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="12,8"
+                                    Margin="0,2"
+                                    Classes="nav" />
+                            <Button Content="Organizations"
+                                    Command="{Binding NavigateToOrganizationsCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="12,8"
+                                    Margin="0,2"
+                                    Classes="nav" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Content Area -->
+                <Border Background="#F9FAFB"
+                        Padding="32">
+                    <TextBlock Text="Welcome to EAF Desktop"
+                               FontSize="20"
+                               FontWeight="SemiBold"
+                               Foreground="#111827"
+                               VerticalAlignment="Top" />
+                </Border>
+            </DockPanel>
+        </Panel>
+    </DockPanel>
+
+</Window>

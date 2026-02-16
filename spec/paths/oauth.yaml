@@ -1,0 +1,581 @@
+# OAuth 2.0 / OIDC Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # OAuth 2.0 Core
+  # ──────────────────────────────────────────────
+
+  /api/v1/oauth/authorize:
+    get:
+      operationId: oauthAuthorize
+      summary: OAuth 2.0 authorization endpoint
+      description: >
+        Initiates an OAuth 2.0 authorization flow. Supports Authorization Code
+        (with PKCE) and Implicit grant types. The user is redirected to the
+        login page if not already authenticated, and then to the consent screen.
+        Upon approval the user agent is redirected back to `redirect_uri` with
+        an authorization code or token.
+      tags:
+        - OAuth
+      security: []
+      parameters:
+        - name: response_type
+          in: query
+          required: true
+          description: >
+            OAuth 2.0 response type. Use `code` for authorization code flow.
+          schema:
+            type: string
+            enum: [code, token]
+            example: "code"
+        - name: client_id
+          in: query
+          required: true
+          description: The registered OAuth client identifier.
+          schema:
+            type: string
+            example: "client_abc123"
+        - name: redirect_uri
+          in: query
+          required: true
+          description: URI to redirect back to after authorization.
+          schema:
+            type: string
+            format: uri
+            example: "https://app.example.com/callback"
+        - name: scope
+          in: query
+          required: false
+          description: >
+            Space-separated list of requested scopes. Common scopes include
+            `openid`, `profile`, `email`, `offline_access`.
+          schema:
+            type: string
+            example: "openid profile email"
+        - name: state
+          in: query
+          required: true
+          description: >
+            Opaque value used to prevent CSRF. Must be verified by the client
+            when the redirect comes back.
+          schema:
+            type: string
+            example: "xyzSecureState123"
+        - name: code_challenge
+          in: query
+          required: false
+          description: PKCE code challenge (required for public clients).
+          schema:
+            type: string
+            example: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+        - name: code_challenge_method
+          in: query
+          required: false
+          description: PKCE code challenge method.
+          schema:
+            type: string
+            enum: [S256, plain]
+            default: "S256"
+        - name: nonce
+          in: query
+          required: false
+          description: >
+            String value used to associate a client session with an ID Token
+            (OIDC). Required when `openid` scope is requested.
+          schema:
+            type: string
+            example: "n-0S6_WzA2Mj"
+      responses:
+        "302":
+          description: >
+            Redirects to login/consent or back to `redirect_uri` with an
+            authorization code or error.
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri
+              description: Redirect target URL.
+        "400":
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/oauth/token:
+    post:
+      operationId: oauthToken
+      summary: OAuth 2.0 token endpoint
+      description: >
+        Exchanges an authorization code, client credentials, or refresh token
+        for an access token (and optionally a refresh token and ID token).
+      tags:
+        - OAuth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - grant_type
+              properties:
+                grant_type:
+                  type: string
+                  enum:
+                    - authorization_code
+                    - client_credentials
+                    - refresh_token
+                  description: The OAuth 2.0 grant type.
+                code:
+                  type: string
+                  description: Authorization code (required for `authorization_code` grant).
+                redirect_uri:
+                  type: string
+                  format: uri
+                  description: Must match the URI used in the authorize request.
+                client_id:
+                  type: string
+                  description: OAuth client identifier.
+                client_secret:
+                  type: string
+                  description: >
+                    OAuth client secret (required for confidential clients).
+                code_verifier:
+                  type: string
+                  description: PKCE code verifier (required when PKCE was used).
+                refresh_token:
+                  type: string
+                  description: Refresh token (required for `refresh_token` grant).
+                scope:
+                  type: string
+                  description: Requested scopes (space-separated).
+      responses:
+        "200":
+          description: Token issued successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - access_token
+                  - token_type
+                  - expires_in
+                properties:
+                  access_token:
+                    type: string
+                    description: The access token.
+                  token_type:
+                    type: string
+                    enum: [Bearer]
+                    example: "Bearer"
+                  expires_in:
+                    type: integer
+                    description: Token lifetime in seconds.
+                    example: 3600
+                  refresh_token:
+                    type: string
+                    description: >
+                      Refresh token (only for `authorization_code` and
+                      `refresh_token` grants when `offline_access` scope was
+                      requested).
+                  id_token:
+                    type: string
+                    description: >
+                      OIDC ID Token (only when `openid` scope was requested).
+                  scope:
+                    type: string
+                    description: Granted scopes (space-separated).
+                    example: "openid profile email"
+        "400":
+          description: Invalid grant, code, or client credentials.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "401":
+          description: Client authentication failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/oauth/revoke:
+    post:
+      operationId: oauthRevokeToken
+      summary: Revoke an OAuth token
+      description: >
+        Revokes an access token or refresh token per RFC 7009. After
+        revocation the token can no longer be used.
+      tags:
+        - OAuth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                  description: The token to revoke.
+                token_type_hint:
+                  type: string
+                  enum: [access_token, refresh_token]
+                  description: Hint about the type of token being revoked.
+                client_id:
+                  type: string
+                  description: OAuth client identifier.
+                client_secret:
+                  type: string
+                  description: OAuth client secret (for confidential clients).
+      responses:
+        "200":
+          description: >
+            Token revoked (or was already invalid). Always returns 200 per
+            RFC 7009.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Token revoked successfully."
+        "400":
+          description: Malformed revocation request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/oauth/userinfo:
+    get:
+      operationId: oauthUserInfo
+      summary: Get user info (OIDC)
+      description: >
+        Returns claims about the authenticated end-user per the OpenID Connect
+        UserInfo specification. Requires a valid access token with `openid`
+        scope.
+      tags:
+        - OAuth
+        - OIDC
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User info claims.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - sub
+                properties:
+                  sub:
+                    type: string
+                    description: Subject identifier (user ID).
+                    example: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+                  name:
+                    type: string
+                    description: Full name.
+                    example: "Jane Doe"
+                  email:
+                    type: string
+                    format: email
+                    description: Email address.
+                    example: "jane.doe@example.com"
+                  email_verified:
+                    type: boolean
+                    description: Whether the email has been verified.
+                    example: true
+                  picture:
+                    type: string
+                    format: uri
+                    description: Profile picture URL.
+                    example: "https://cdn.example.com/avatars/jane.png"
+                  updated_at:
+                    type: integer
+                    description: Time the user info was last updated (Unix timestamp).
+                    example: 1738000000
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Access token does not have the required `openid` scope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # OIDC Discovery
+  # ──────────────────────────────────────────────
+
+  /.well-known/openid-configuration:
+    get:
+      operationId: oidcDiscovery
+      summary: OpenID Connect discovery document
+      description: >
+        Returns the OpenID Connect Provider Metadata per the OIDC Discovery
+        specification. Clients use this to dynamically discover endpoints,
+        supported scopes, signing algorithms, and other provider capabilities.
+      tags:
+        - OIDC
+      security: []
+      responses:
+        "200":
+          description: OIDC provider configuration.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - issuer
+                  - authorization_endpoint
+                  - token_endpoint
+                  - userinfo_endpoint
+                  - jwks_uri
+                  - response_types_supported
+                  - subject_types_supported
+                  - id_token_signing_alg_values_supported
+                properties:
+                  issuer:
+                    type: string
+                    format: uri
+                    example: "https://auth.example.com"
+                  authorization_endpoint:
+                    type: string
+                    format: uri
+                    example: "https://auth.example.com/api/v1/oauth/authorize"
+                  token_endpoint:
+                    type: string
+                    format: uri
+                    example: "https://auth.example.com/api/v1/oauth/token"
+                  userinfo_endpoint:
+                    type: string
+                    format: uri
+                    example: "https://auth.example.com/api/v1/oauth/userinfo"
+                  revocation_endpoint:
+                    type: string
+                    format: uri
+                    example: "https://auth.example.com/api/v1/oauth/revoke"
+                  jwks_uri:
+                    type: string
+                    format: uri
+                    example: "https://auth.example.com/.well-known/jwks.json"
+                  response_types_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["code", "token", "id_token", "code id_token"]
+                  grant_types_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["authorization_code", "client_credentials", "refresh_token"]
+                  subject_types_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["public"]
+                  id_token_signing_alg_values_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["RS256", "ES256"]
+                  scopes_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["openid", "profile", "email", "offline_access"]
+                  token_endpoint_auth_methods_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["client_secret_basic", "client_secret_post", "none"]
+                  code_challenge_methods_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["S256", "plain"]
+                  claims_supported:
+                    type: array
+                    items:
+                      type: string
+                    example: ["sub", "name", "email", "email_verified", "picture", "updated_at"]
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /.well-known/jwks.json:
+    get:
+      operationId: getJwks
+      summary: JSON Web Key Set
+      description: >
+        Returns the JSON Web Key Set containing the public keys used to verify
+        JWT signatures issued by this authorization server. Clients and
+        resource servers use these keys to validate access tokens and ID tokens.
+      tags:
+        - OIDC
+      security: []
+      responses:
+        "200":
+          description: JWKS document.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - keys
+                properties:
+                  keys:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - kty
+                        - kid
+                        - use
+                        - alg
+                      properties:
+                        kty:
+                          type: string
+                          description: Key type.
+                          example: "RSA"
+                        kid:
+                          type: string
+                          description: Key ID.
+                          example: "key-2026-01"
+                        use:
+                          type: string
+                          enum: [sig, enc]
+                          description: Key usage.
+                          example: "sig"
+                        alg:
+                          type: string
+                          description: Algorithm.
+                          example: "RS256"
+                        n:
+                          type: string
+                          description: RSA modulus (Base64url encoded).
+                        e:
+                          type: string
+                          description: RSA exponent (Base64url encoded).
+                          example: "AQAB"
+                        x5c:
+                          type: array
+                          items:
+                            type: string
+                          description: X.509 certificate chain.
+                        x5t:
+                          type: string
+                          description: X.509 certificate SHA-1 thumbprint.
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        JWT access token with appropriate OAuth scopes.
+
+  schemas:
+    OAuthError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: >
+            OAuth 2.0 error code per RFC 6749 section 5.2.
+          enum:
+            - invalid_request
+            - invalid_client
+            - invalid_grant
+            - unauthorized_client
+            - unsupported_grant_type
+            - invalid_scope
+            - access_denied
+            - server_error
+          example: "invalid_request"
+        error_description:
+          type: string
+          description: Human-readable error description.
+          example: "The redirect_uri does not match the registered URI."
+        error_uri:
+          type: string
+          format: uri
+          description: URI to a page with more information about the error.
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+          example: "INTERNAL_SERVER_ERROR"
+        message:
+          type: string
+          example: "An unexpected error occurred."
+        statusCode:
+          type: integer
+          example: 500
+        requestId:
+          type: string
+          example: "req_abc123"
+
+  responses:
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "UNAUTHORIZED"
+            message: "Invalid or expired access token."
+            statusCode: 401
+
+    Forbidden:
+      description: Insufficient permissions or scope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+          example:
+            error: "INTERNAL_SERVER_ERROR"
+            message: "An unexpected error occurred. Please try again later."
+            statusCode: 500

@@ -1,0 +1,292 @@
+# Organization Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: Organization Schemas
+  version: "1.0.0"
+  description: >
+    Schemas for multi-tenant organization management including CRUD
+    operations and list summaries.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Enums
+    # ──────────────────────────────────────────────
+
+    SubscriptionTier:
+      type: string
+      enum:
+        - free
+        - starter
+        - business
+        - enterprise
+      description: The subscription plan tier for the organization.
+      example: "business"
+
+    # ──────────────────────────────────────────────
+    # Organization settings
+    # ──────────────────────────────────────────────
+
+    OrganizationSettings:
+      type: object
+      description: >
+        Flexible key-value settings bag for organization-level
+        configuration. Schema may evolve without a breaking API change.
+      properties:
+        defaultLocale:
+          type: string
+          description: Default locale for the organization (BCP 47).
+          example: "en-US"
+        defaultTimezone:
+          type: string
+          description: IANA timezone identifier.
+          example: "America/New_York"
+        enforcesMfa:
+          type: boolean
+          description: Whether MFA is required for all members.
+          default: false
+          example: false
+        allowedEmailDomains:
+          type: array
+          description: >
+            If non-empty, only users with email addresses matching
+            these domains may join the organization.
+          items:
+            type: string
+          default: []
+          example:
+            - "acme.io"
+            - "acme.com"
+        ssoEnabled:
+          type: boolean
+          description: Whether SSO authentication is enabled.
+          default: false
+          example: false
+      additionalProperties: true
+
+    # ──────────────────────────────────────────────
+    # Full entity
+    # ──────────────────────────────────────────────
+
+    Organization:
+      type: object
+      description: Full organization entity with all fields.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          minLength: 2
+          maxLength: 128
+          description: The official name of the organization.
+          example: "Acme Corp"
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 128
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          description: >
+            URL-safe, globally unique slug derived from the name.
+            Lowercase alphanumeric with hyphens only.
+          example: "acme-corp"
+        displayName:
+          type: string
+          maxLength: 256
+          description: >
+            Optional display name. Falls back to `name` when absent.
+          example: "Acme Corporation"
+        isActive:
+          type: boolean
+          description: Whether the organization is currently active.
+          example: true
+        subscriptionTier:
+          $ref: "#/components/schemas/SubscriptionTier"
+        maxUsers:
+          type: integer
+          format: int32
+          minimum: 1
+          description: >
+            Maximum number of users allowed under the current
+            subscription tier.
+          example: 50
+        maxTeams:
+          type: integer
+          format: int32
+          minimum: 1
+          description: >
+            Maximum number of teams allowed under the current
+            subscription tier.
+          example: 10
+        settings:
+          $ref: "#/components/schemas/OrganizationSettings"
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: null
+      required:
+        - id
+        - name
+        - slug
+        - isActive
+        - subscriptionTier
+        - maxUsers
+        - maxTeams
+        - settings
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        id: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        name: "Acme Corp"
+        slug: "acme-corp"
+        displayName: "Acme Corporation"
+        isActive: true
+        subscriptionTier: "business"
+        maxUsers: 50
+        maxTeams: 10
+        settings:
+          defaultLocale: "en-US"
+          defaultTimezone: "America/New_York"
+          enforcesMfa: false
+          allowedEmailDomains:
+            - "acme.io"
+          ssoEnabled: false
+        createdAt: "2026-01-05T10:00:00Z"
+        updatedAt: "2026-01-20T16:45:00Z"
+        isDeleted: false
+        deletedAt: null
+
+    # ──────────────────────────────────────────────
+    # Create request
+    # ──────────────────────────────────────────────
+
+    CreateOrganizationRequest:
+      type: object
+      description: Payload to provision a new organization.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 128
+          description: >
+            Organization name. A slug is auto-generated from this value.
+          example: "Acme Corp"
+        displayName:
+          oneOf:
+            - type: string
+              maxLength: 256
+            - type: "null"
+          description: Optional display name; defaults to `name`.
+          example: "Acme Corporation"
+        subscriptionTier:
+          $ref: "#/components/schemas/SubscriptionTier"
+          default: "free"
+        settings:
+          oneOf:
+            - $ref: "#/components/schemas/OrganizationSettings"
+            - type: "null"
+          description: >
+            Initial settings. If omitted the server applies defaults.
+      required:
+        - name
+      example:
+        name: "Acme Corp"
+        displayName: "Acme Corporation"
+        subscriptionTier: "business"
+        settings:
+          defaultLocale: "en-US"
+          defaultTimezone: "America/New_York"
+          enforcesMfa: false
+
+    # ──────────────────────────────────────────────
+    # Update request
+    # ──────────────────────────────────────────────
+
+    UpdateOrganizationRequest:
+      type: object
+      description: >
+        Partial update payload. Only provided fields are modified;
+        omitted fields are left unchanged.
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 128
+          description: Updated organization name (slug is regenerated).
+          example: "Acme Industries"
+        displayName:
+          oneOf:
+            - type: string
+              maxLength: 256
+            - type: "null"
+          description: Updated display name; set to null to clear.
+          example: "Acme Industries Inc."
+        isActive:
+          type: boolean
+          description: Activate or deactivate the organization.
+          example: true
+        subscriptionTier:
+          $ref: "#/components/schemas/SubscriptionTier"
+        settings:
+          $ref: "#/components/schemas/OrganizationSettings"
+      example:
+        name: "Acme Industries"
+        displayName: "Acme Industries Inc."
+        subscriptionTier: "enterprise"
+
+    # ──────────────────────────────────────────────
+    # Summary (for lists)
+    # ──────────────────────────────────────────────
+
+    OrganizationSummary:
+      type: object
+      description: >
+        Lightweight representation of an organization used in list
+        endpoints and dropdowns.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Acme Corp"
+        slug:
+          type: string
+          example: "acme-corp"
+        displayName:
+          type: string
+          example: "Acme Corporation"
+        isActive:
+          type: boolean
+          example: true
+        subscriptionTier:
+          $ref: "#/components/schemas/SubscriptionTier"
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+      required:
+        - id
+        - name
+        - slug
+        - isActive
+        - subscriptionTier
+        - createdAt
+      example:
+        id: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        name: "Acme Corp"
+        slug: "acme-corp"
+        displayName: "Acme Corporation"
+        isActive: true
+        subscriptionTier: "business"
+        createdAt: "2026-01-05T10:00:00Z"

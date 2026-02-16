@@ -1,0 +1,70 @@
+# Code Owners
+
+# This file defines code ownership for automatic review requests
+# See: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Global owners - notified on all changes
+* @team-leads @architects
+
+# Documentation
+/docs/ @tech-writers @architects
+*.md @tech-writers
+CLAUDE.md @ai-team
+CONTRIBUTING.md @team-leads
+SECURITY.md @security-team
+
+# Configuration files
+/.github/ @devops-team @team-leads
+/.gitlab-ci.yml @devops-team
+/docker-compose.yml @devops-team
+/Dockerfile @devops-team
+/.devcontainer/ @devops-team
+
+# Infrastructure
+/deploy/ @devops-team @sre-team
+/deploy/kubernetes/ @devops-team @sre-team
+/deploy/terraform/ @infrastructure-team @sre-team
+/deploy/docker/ @devops-team
+
+# Source code by language
+/src/agents/ @agent-team
+/src/core/ @core-team @architects
+/src/services/ @services-team
+/src/utils/ @core-team
+/src/config/ @devops-team @core-team
+
+# Language-specific code
+**/*.py @python-team
+**/*.ts @typescript-team
+**/*.js @typescript-team
+**/*.cs @dotnet-team
+**/*.cpp @cpp-team
+**/*.h @cpp-team
+**/*.rs @rust-team
+**/*.go @go-team
+
+# Build and test scripts
+/scripts/build/ @devops-team
+/scripts/test/ @qa-team @devops-team
+/scripts/deploy/ @devops-team @sre-team
+
+# CI/CD
+/.github/workflows/ @devops-team
+/.gitlab-ci.yml @devops-team
+
+# Security
+/SECURITY.md @security-team
+/.github/workflows/*security* @security-team
+
+# Dependencies
+requirements.txt @python-team @security-team
+package.json @typescript-team @security-team
+Cargo.toml @rust-team @security-team
+go.mod @go-team @security-team
+
+# Data and models (if not gitignored)
+/data/ @data-team @ml-team
+
+# Project management
+/plan/ @team-leads @product-team
+CHANGELOG.md @team-leads

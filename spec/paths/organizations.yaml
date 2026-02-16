@@ -1,0 +1,999 @@
+# Organization Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # Organization CRUD
+  # ──────────────────────────────────────────────
+
+  /api/v1/organizations:
+    get:
+      operationId: listOrganizations
+      summary: List organizations
+      description: >
+        Returns a paginated list of organizations accessible to the
+        authenticated user. Non-admin users see only the organizations they
+        belong to.
+      tags:
+        - Organizations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter organizations by name (case-insensitive partial match).
+          schema:
+            type: string
+            example: "acme"
+        - name: status
+          in: query
+          required: false
+          description: Filter by organization status.
+          schema:
+            type: string
+            enum: [active, suspended, archived]
+        - $ref: "#/components/parameters/SortByParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+      responses:
+        "200":
+          description: Paginated list of organizations.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OrganizationSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: createOrganization
+      summary: Create an organization
+      description: >
+        Creates a new organization. Requires administrative privileges.
+        The creating user is optionally set as the owner.
+      tags:
+        - Organizations
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrganizationRequest"
+      responses:
+        "201":
+          description: Organization created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/organizations/{id}:
+    get:
+      operationId: getOrganization
+      summary: Get organization by ID
+      description: >
+        Returns the full details of a specific organization. The user must
+        be a member of the organization or have admin privileges.
+      tags:
+        - Organizations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+      responses:
+        "200":
+          description: Organization details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      operationId: updateOrganization
+      summary: Full update of an organization
+      description: >
+        Replaces all mutable fields of the organization. Fields not included
+        in the request body are reset to defaults. Requires org-admin or
+        platform-admin role.
+      tags:
+        - Organizations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrganizationRequest"
+      responses:
+        "200":
+          description: Organization updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      operationId: patchOrganization
+      summary: Partial update of an organization
+      description: >
+        Updates only the fields provided in the request body. Omitted fields
+        are left unchanged. Requires org-admin or platform-admin role.
+      tags:
+        - Organizations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchOrganizationRequest"
+      responses:
+        "200":
+          description: Organization patched successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      operationId: deleteOrganization
+      summary: Soft-delete an organization
+      description: >
+        Marks the organization as deleted (soft delete). All associated
+        resources are logically removed. This action can be reversed by an
+        admin within the retention period.
+      tags:
+        - Organizations
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+      responses:
+        "204":
+          description: Organization deleted successfully.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # Organization nested resources
+  # ──────────────────────────────────────────────
+
+  /api/v1/organizations/{id}/teams:
+    get:
+      operationId: listOrganizationTeams
+      summary: List teams in an organization
+      description: >
+        Returns a paginated list of teams that belong to the specified
+        organization.
+      tags:
+        - Organizations
+        - Teams
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter teams by name.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Paginated list of teams.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TeamSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/organizations/{id}/users:
+    get:
+      operationId: listOrganizationUsers
+      summary: List users in an organization
+      description: >
+        Returns a paginated list of users that belong to the specified
+        organization.
+      tags:
+        - Organizations
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter users by name or email.
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Filter by user status.
+          schema:
+            type: string
+            enum: [active, inactive, suspended]
+      responses:
+        "200":
+          description: Paginated list of users.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/organizations/{id}/roles:
+    get:
+      operationId: listOrganizationRoles
+      summary: List roles in an organization
+      description: >
+        Returns the roles defined within the specified organization, including
+        both built-in and custom roles.
+      tags:
+        - Organizations
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+      responses:
+        "200":
+          description: Paginated list of roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RoleSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/organizations/{id}/devices:
+    get:
+      operationId: listOrganizationDevices
+      summary: List devices in an organization
+      description: >
+        Returns a paginated list of registered devices within the specified
+        organization.
+      tags:
+        - Organizations
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: trusted
+          in: query
+          required: false
+          description: Filter by trust status.
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Paginated list of devices.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeviceSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/organizations/{id}/api-keys:
+    get:
+      operationId: listOrganizationApiKeys
+      summary: List API keys in an organization
+      description: >
+        Returns a paginated list of API keys scoped to the specified
+        organization. Key values are masked; only the prefix is shown.
+      tags:
+        - Organizations
+        - API Keys
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: status
+          in: query
+          required: false
+          description: Filter by key status.
+          schema:
+            type: string
+            enum: [active, revoked, expired]
+      responses:
+        "200":
+          description: Paginated list of API keys.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ApiKeySummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    OrganizationIdParam:
+      name: id
+      in: path
+      required: true
+      description: Organization unique identifier.
+      schema:
+        $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number (1-based).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+        example: 1
+
+    PageSizeParam:
+      name: pageSize
+      in: query
+      required: false
+      description: Number of items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+
+    SortByParam:
+      name: sortBy
+      in: query
+      required: false
+      description: Field to sort by.
+      schema:
+        type: string
+        enum: [name, createdAt, updatedAt]
+        default: "createdAt"
+
+    SortOrderParam:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort direction.
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: "desc"
+
+  schemas:
+
+    # ── Organization schemas ──────────────────
+
+    Organization:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - plan
+        - ownerId
+        - createdAt
+        - updatedAt
+        - isDeleted
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Acme Corp"
+        slug:
+          type: string
+          description: URL-safe unique slug.
+          example: "acme-corp"
+        description:
+          type: string
+          nullable: true
+          example: "Acme Corporation - Main organization"
+        logoUrl:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://cdn.example.com/logos/acme.png"
+        status:
+          type: string
+          enum: [active, suspended, archived]
+          example: "active"
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+          example: "professional"
+        ownerId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        settings:
+          type: object
+          description: Organization-specific settings.
+          properties:
+            defaultRole:
+              type: string
+              example: "member"
+            mfaRequired:
+              type: boolean
+              example: false
+            sessionTimeoutMinutes:
+              type: integer
+              example: 480
+            allowedDomains:
+              type: array
+              items:
+                type: string
+              example: ["acme.com", "acme.io"]
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+        deletedAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+
+    OrganizationSummary:
+      type: object
+      required:
+        - id
+        - name
+        - slug
+        - status
+        - plan
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Acme Corp"
+        slug:
+          type: string
+          example: "acme-corp"
+        status:
+          type: string
+          enum: [active, suspended, archived]
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+        memberCount:
+          type: integer
+          example: 42
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    CreateOrganizationRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "Acme Corp"
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+          description: >
+            URL-safe slug. Auto-generated from name if omitted.
+          example: "acme-corp"
+        description:
+          type: string
+          maxLength: 1000
+          example: "Acme Corporation"
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+          default: "free"
+        ownerId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        settings:
+          type: object
+          properties:
+            defaultRole:
+              type: string
+            mfaRequired:
+              type: boolean
+            sessionTimeoutMinutes:
+              type: integer
+            allowedDomains:
+              type: array
+              items:
+                type: string
+
+    UpdateOrganizationRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+        logoUrl:
+          type: string
+          format: uri
+          nullable: true
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+        settings:
+          type: object
+          properties:
+            defaultRole:
+              type: string
+            mfaRequired:
+              type: boolean
+            sessionTimeoutMinutes:
+              type: integer
+            allowedDomains:
+              type: array
+              items:
+                type: string
+
+    PatchOrganizationRequest:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        slug:
+          type: string
+          pattern: "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+        logoUrl:
+          type: string
+          format: uri
+          nullable: true
+        plan:
+          type: string
+          enum: [free, starter, professional, enterprise]
+        settings:
+          type: object
+          properties:
+            defaultRole:
+              type: string
+            mfaRequired:
+              type: boolean
+            sessionTimeoutMinutes:
+              type: integer
+            allowedDomains:
+              type: array
+              items:
+                type: string
+
+    # ── Nested resource summaries ─────────────
+
+    TeamSummary:
+      type: object
+      required:
+        - id
+        - name
+        - memberCount
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Engineering"
+        description:
+          type: string
+          nullable: true
+        memberCount:
+          type: integer
+          example: 12
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    UserSummary:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        email:
+          type: string
+          format: email
+          example: "jane.doe@example.com"
+        displayName:
+          type: string
+          example: "Jane Doe"
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+          example: "active"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    RoleSummary:
+      type: object
+      required:
+        - id
+        - name
+        - isBuiltIn
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "admin"
+        description:
+          type: string
+          nullable: true
+        isBuiltIn:
+          type: boolean
+          example: true
+        permissionCount:
+          type: integer
+          example: 15
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    DeviceSummary:
+      type: object
+      required:
+        - id
+        - name
+        - deviceType
+        - trusted
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Jane's MacBook Pro"
+        deviceType:
+          type: string
+          enum: [desktop, mobile, tablet, server, iot, other]
+          example: "desktop"
+        trusted:
+          type: boolean
+          example: true
+        lastSeenAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    ApiKeySummary:
+      type: object
+      required:
+        - id
+        - name
+        - keyPrefix
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "CI/CD Pipeline Key"
+        keyPrefix:
+          type: string
+          description: First 8 characters of the key for identification.
+          example: "xk_live_"
+        status:
+          type: string
+          enum: [active, revoked, expired]
+          example: "active"
+        expiresAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+        lastUsedAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    # ── Common schemas ────────────────────────
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        totalItems:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 3
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          example: "The request body failed validation."
+        statusCode:
+          type: integer
+          example: 400
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        requestId:
+          type: string
+          example: "req_abc123"
+
+  responses:
+    BadRequest:
+      description: The request is malformed or missing required fields.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: The authenticated user does not have sufficient permissions.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Conflict:
+      description: The request conflicts with current state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    UnprocessableEntity:
+      description: The request is well-formed but semantically invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

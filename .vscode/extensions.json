@@ -1,0 +1,60 @@
+{
+  "recommendations": [
+    // Python
+    "ms-python.python",
+    "ms-python.black-formatter",
+    "ms-python.flake8",
+    "ms-python.mypy-type-checker",
+
+    // TypeScript/JavaScript
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+
+    // C#
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit",
+
+    // C/C++
+    "ms-vscode.cpptools",
+    "ms-vscode.cmake-tools",
+
+    // Rust
+    "rust-lang.rust-analyzer",
+
+    // Go
+    "golang.go",
+
+    // Docker
+    "ms-azuretools.vscode-docker",
+
+    // Kubernetes
+    "ms-kubernetes-tools.vscode-kubernetes-tools",
+
+    // YAML
+    "redhat.vscode-yaml",
+
+    // Git
+    "eamodio.gitlens",
+    "mhutchie.git-graph",
+
+    // AI Assistants
+    "github.copilot",
+    "github.copilot-chat",
+
+    // EditorConfig
+    "editorconfig.editorconfig",
+
+    // Markdown
+    "yzhang.markdown-all-in-one",
+    "davidanson.vscode-markdownlint",
+
+    // General
+    "visualstudioexptteam.vscodeintellicode",
+    "streetsidesoftware.code-spell-checker",
+    "wayou.vscode-todo-highlight",
+    "gruntfuggly.todo-tree",
+
+    // Testing
+    "hbenl.vscode-test-explorer"
+  ]
+}

@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EAF.Desktop.ViewModels"
+             x:Class="EAF.Desktop.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+
+    <Design.DataContext>
+        <vm:LoginViewModel />
+    </Design.DataContext>
+
+    <Border Background="#F9FAFB">
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="380"
+                    Spacing="24">
+
+            <!-- Header -->
+            <StackPanel HorizontalAlignment="Center" Spacing="4">
+                <TextBlock Text="EAF"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="#111827"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Enterprise Application Framework"
+                           FontSize="13"
+                           Foreground="#6B7280"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Login Card -->
+            <Border Background="White"
+                    BorderBrush="#E5E7EB"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="24"
+                    BoxShadow="0 1 3 0 #1A000000">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Sign in to your account"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   Foreground="#111827" />
+                        <TextBlock Text="Enter your credentials to access the dashboard"
+                                   FontSize="13"
+                                   Foreground="#6B7280" />
+                    </StackPanel>
+
+                    <!-- API Base URL -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="API Server"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#374151" />
+                        <TextBox Text="{Binding ApiBaseUrl}"
+                                 Watermark="http://localhost:5000"
+                                 FontSize="13" />
+                    </StackPanel>
+
+                    <!-- Email -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Email"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#374151" />
+                        <TextBox Text="{Binding Email}"
+                                 Watermark="you@example.com"
+                                 FontSize="13" />
+                    </StackPanel>
+
+                    <!-- Password -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Password"
+                                   FontSize="13"
+                                   FontWeight="Medium"
+                                   Foreground="#374151" />
+                        <TextBox Text="{Binding Password}"
+                                 PasswordChar="*"
+                                 Watermark="Enter your password"
+                                 FontSize="13" />
+                    </StackPanel>
+
+                    <!-- Error Message -->
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#DC2626"
+                               FontSize="13"
+                               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               TextWrapping="Wrap" />
+
+                    <!-- Login Button -->
+                    <Button Content="{Binding IsLoading, Converter={x:Static BoolConverters.Or}, ConverterParameter=Signing in...|Sign In}"
+                            Command="{Binding LoginCommand}"
+                            IsEnabled="{Binding !IsLoading}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="0,10"
+                            FontWeight="Medium"
+                            Classes="accent" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+
+</UserControl>

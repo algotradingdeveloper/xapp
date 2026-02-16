@@ -1,0 +1,448 @@
+# Health & System Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # Health probes
+  # ──────────────────────────────────────────────
+
+  /health:
+    get:
+      operationId: healthCheck
+      summary: Liveness probe
+      description: >
+        Lightweight liveness probe used by orchestrators (e.g., Kubernetes)
+        to determine whether the service process is running and responsive.
+        Returns 200 if the process is alive, regardless of dependency health.
+        This endpoint is not authenticated.
+      tags:
+        - Health
+      security: []
+      responses:
+        "200":
+          description: Service is alive.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - timestamp
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+                    description: Always "ok" if the service is running.
+                    example: "ok"
+                  timestamp:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        "500":
+          description: Service is not healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - timestamp
+                properties:
+                  status:
+                    type: string
+                    enum: [error]
+                    example: "error"
+                  timestamp:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  message:
+                    type: string
+                    example: "Service is not responding correctly."
+
+  /ready:
+    get:
+      operationId: readinessCheck
+      summary: Readiness probe
+      description: >
+        Readiness probe used by orchestrators to determine whether the
+        service is ready to accept traffic. Checks connectivity to critical
+        dependencies (database, cache, message bus). Returns 200 only when
+        all dependencies are healthy. This endpoint is not authenticated.
+      tags:
+        - Health
+      security: []
+      responses:
+        "200":
+          description: Service is ready to accept traffic.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - timestamp
+                  - checks
+                properties:
+                  status:
+                    type: string
+                    enum: [ready]
+                    example: "ready"
+                  timestamp:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  checks:
+                    type: object
+                    description: >
+                      Health status of individual dependencies. Each key is
+                      a dependency name.
+                    properties:
+                      database:
+                        $ref: "#/components/schemas/DependencyCheck"
+                      cache:
+                        $ref: "#/components/schemas/DependencyCheck"
+                      messageBus:
+                        $ref: "#/components/schemas/DependencyCheck"
+                      objectStorage:
+                        $ref: "#/components/schemas/DependencyCheck"
+                    additionalProperties:
+                      $ref: "#/components/schemas/DependencyCheck"
+        "503":
+          description: >
+            Service is not ready. One or more dependencies are unhealthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - status
+                  - timestamp
+                  - checks
+                properties:
+                  status:
+                    type: string
+                    enum: [not_ready]
+                    example: "not_ready"
+                  timestamp:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  checks:
+                    type: object
+                    properties:
+                      database:
+                        $ref: "#/components/schemas/DependencyCheck"
+                      cache:
+                        $ref: "#/components/schemas/DependencyCheck"
+                      messageBus:
+                        $ref: "#/components/schemas/DependencyCheck"
+                      objectStorage:
+                        $ref: "#/components/schemas/DependencyCheck"
+                    additionalProperties:
+                      $ref: "#/components/schemas/DependencyCheck"
+
+  # ──────────────────────────────────────────────
+  # System information
+  # ──────────────────────────────────────────────
+
+  /api/v1/system/info:
+    get:
+      operationId: getSystemInfo
+      summary: Get system information
+      description: >
+        Returns general system information, including application version,
+        uptime, environment, and build metadata. Requires authentication.
+      tags:
+        - System
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: System information.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - version
+                  - environment
+                  - uptime
+                  - startedAt
+                  - timestamp
+                properties:
+                  version:
+                    type: string
+                    description: Semantic version of the application.
+                    example: "1.5.2"
+                  environment:
+                    type: string
+                    enum: [development, staging, production]
+                    description: Current deployment environment.
+                    example: "production"
+                  uptime:
+                    type: object
+                    description: Service uptime breakdown.
+                    required:
+                      - seconds
+                      - human
+                    properties:
+                      seconds:
+                        type: integer
+                        description: Uptime in seconds.
+                        example: 345600
+                      human:
+                        type: string
+                        description: Human-readable uptime string.
+                        example: "4 days, 0 hours, 0 minutes"
+                  startedAt:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  build:
+                    type: object
+                    description: Build metadata.
+                    properties:
+                      commit:
+                        type: string
+                        description: Git commit SHA.
+                        example: "a1b2c3d4e5f6"
+                      branch:
+                        type: string
+                        description: Git branch.
+                        example: "main"
+                      buildDate:
+                        $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                      goVersion:
+                        type: string
+                        description: Go runtime version (if applicable).
+                        example: "go1.22.0"
+                  features:
+                    type: object
+                    description: Enabled feature flags.
+                    additionalProperties:
+                      type: boolean
+                    example:
+                      mfa: true
+                      oauth: true
+                      apiKeys: true
+                      deviceTrust: true
+                  timestamp:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/system/nodes:
+    get:
+      operationId: getClusterNodes
+      summary: Get cluster nodes
+      description: >
+        Returns information about the nodes in the cluster, including their
+        health status, resource utilization, and metadata. Useful for
+        monitoring distributed deployments. Requires authentication and
+        admin privileges.
+      tags:
+        - System
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Filter nodes by health status.
+          schema:
+            type: string
+            enum: [healthy, degraded, unhealthy, unknown]
+      responses:
+        "200":
+          description: List of cluster nodes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - nodes
+                  - totalNodes
+                  - healthyNodes
+                  - timestamp
+                properties:
+                  nodes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ClusterNode"
+                  totalNodes:
+                    type: integer
+                    description: Total number of nodes in the cluster.
+                    example: 3
+                  healthyNodes:
+                    type: integer
+                    description: Number of healthy nodes.
+                    example: 3
+                  timestamp:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    # ── Health check schemas ──────────────────
+
+    DependencyCheck:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy, degraded, unknown]
+          description: Health status of the dependency.
+          example: "healthy"
+        latencyMs:
+          type: number
+          format: float
+          description: Round-trip latency to the dependency in milliseconds.
+          example: 2.5
+        message:
+          type: string
+          nullable: true
+          description: >
+            Additional details, typically populated when the status is
+            not healthy.
+          example: null
+        lastCheckedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    # ── Cluster node schemas ──────────────────
+
+    ClusterNode:
+      type: object
+      required:
+        - id
+        - hostname
+        - status
+        - startedAt
+      properties:
+        id:
+          type: string
+          description: Unique node identifier.
+          example: "node-01"
+        hostname:
+          type: string
+          description: Node hostname.
+          example: "xapp-prod-01.internal"
+        ipAddress:
+          type: string
+          description: Node IP address.
+          example: "10.0.1.10"
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy, unknown]
+          description: Current health status of the node.
+          example: "healthy"
+        version:
+          type: string
+          description: Application version running on this node.
+          example: "1.5.2"
+        region:
+          type: string
+          nullable: true
+          description: Deployment region.
+          example: "us-east-1"
+        zone:
+          type: string
+          nullable: true
+          description: Availability zone.
+          example: "us-east-1a"
+        resources:
+          type: object
+          description: Resource utilization for this node.
+          properties:
+            cpuUsagePercent:
+              type: number
+              format: float
+              example: 35.2
+            memoryUsagePercent:
+              type: number
+              format: float
+              example: 62.8
+            memoryUsedMb:
+              type: integer
+              example: 2048
+            memoryTotalMb:
+              type: integer
+              example: 4096
+            diskUsagePercent:
+              type: number
+              format: float
+              example: 45.0
+            activeConnections:
+              type: integer
+              description: Number of active client connections on this node.
+              example: 850
+            requestsPerSecond:
+              type: number
+              format: float
+              description: Current request rate.
+              example: 125.5
+        startedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        lastHeartbeatAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    # ── Error schema ──────────────────────────
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        requestId:
+          type: string
+
+  responses:
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: The authenticated user does not have sufficient permissions.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

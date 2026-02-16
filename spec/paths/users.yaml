@@ -1,0 +1,959 @@
+# User Management Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # User CRUD
+  # ──────────────────────────────────────────────
+
+  /api/v1/users:
+    get:
+      operationId: listUsers
+      summary: List users
+      description: >
+        Returns a paginated list of users within the authenticated user's
+        organization. Supports filtering by status, role, and search term.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter users by display name or email (case-insensitive partial match).
+          schema:
+            type: string
+            example: "jane"
+        - name: status
+          in: query
+          required: false
+          description: Filter by user status.
+          schema:
+            type: string
+            enum: [active, inactive, suspended]
+        - name: roleId
+          in: query
+          required: false
+          description: Filter by assigned role ID.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        - $ref: "#/components/parameters/SortByParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+      responses:
+        "200":
+          description: Paginated list of users.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: createUser
+      summary: Create a user in the organization
+      description: >
+        Creates a new user within the authenticated user's organization. An
+        invitation email is sent to the new user. Requires user-management
+        permissions.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "201":
+          description: User created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/users/{id}:
+    get:
+      operationId: getUser
+      summary: Get user by ID
+      description: >
+        Returns the full profile of a specific user. The requesting user must
+        belong to the same organization or have admin privileges.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      responses:
+        "200":
+          description: User details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      operationId: updateUser
+      summary: Update a user
+      description: >
+        Replaces all mutable fields for the specified user. Requires
+        user-management permissions.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+      responses:
+        "200":
+          description: User updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      operationId: patchUser
+      summary: Partial update of a user
+      description: >
+        Updates only the fields provided in the request body. Omitted fields
+        remain unchanged. Requires user-management permissions.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchUserRequest"
+      responses:
+        "200":
+          description: User patched successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      operationId: deleteUser
+      summary: Soft-delete a user
+      description: >
+        Marks the user as deleted (soft delete). The user's sessions are
+        invalidated and they can no longer authenticate. Requires
+        user-management permissions.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      responses:
+        "204":
+          description: User deleted successfully.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # User lifecycle actions
+  # ──────────────────────────────────────────────
+
+  /api/v1/users/{id}/activate:
+    post:
+      operationId: activateUser
+      summary: Activate a user
+      description: >
+        Transitions a user from `inactive` or `suspended` status to `active`.
+        The user will be able to authenticate again after activation.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      responses:
+        "200":
+          description: User activated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: User is already active.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/users/{id}/deactivate:
+    post:
+      operationId: deactivateUser
+      summary: Deactivate a user
+      description: >
+        Transitions a user from `active` status to `inactive`. All active
+        sessions are invalidated. The user cannot authenticate until
+        reactivated.
+      tags:
+        - Users
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Optional reason for deactivation (recorded in audit log).
+                  example: "Employee offboarding"
+      responses:
+        "200":
+          description: User deactivated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: User is already inactive.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # User roles
+  # ──────────────────────────────────────────────
+
+  /api/v1/users/{id}/roles:
+    get:
+      operationId: getUserRoles
+      summary: Get user roles
+      description: >
+        Returns all roles assigned to the specified user within their
+        organization.
+      tags:
+        - Users
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      responses:
+        "200":
+          description: List of assigned roles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RoleAssignment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: assignUserRole
+      summary: Assign a role to a user
+      description: >
+        Assigns a role to the specified user. If the user already has the
+        role, a 409 Conflict is returned. Requires role-management
+        permissions.
+      tags:
+        - Users
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - roleId
+              properties:
+                roleId:
+                  $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                expiresAt:
+                  oneOf:
+                    - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                    - type: "null"
+                  description: >
+                    Optional expiry for the role assignment. Null means
+                    the assignment does not expire.
+      responses:
+        "201":
+          description: Role assigned successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoleAssignment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The user already has this role assigned.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/users/{id}/roles/{roleId}:
+    delete:
+      operationId: removeUserRole
+      summary: Remove a role from a user
+      description: >
+        Removes a role assignment from the specified user. Requires
+        role-management permissions.
+      tags:
+        - Users
+        - Roles
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+        - name: roleId
+          in: path
+          required: true
+          description: Role unique identifier.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+      responses:
+        "204":
+          description: Role removed successfully.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # User devices
+  # ──────────────────────────────────────────────
+
+  /api/v1/users/{id}/devices:
+    get:
+      operationId: getUserDevices
+      summary: Get user devices
+      description: >
+        Returns all devices registered to the specified user.
+      tags:
+        - Users
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+      responses:
+        "200":
+          description: List of user devices.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeviceSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # User API keys
+  # ──────────────────────────────────────────────
+
+  /api/v1/users/{id}/api-keys:
+    get:
+      operationId: getUserApiKeys
+      summary: Get user API keys
+      description: >
+        Returns all API keys belonging to the specified user. Key values
+        are masked; only the prefix is shown.
+      tags:
+        - Users
+        - API Keys
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdParam"
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+      responses:
+        "200":
+          description: List of user API keys.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ApiKeySummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UserIdParam:
+      name: id
+      in: path
+      required: true
+      description: User unique identifier.
+      schema:
+        $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number (1-based).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    PageSizeParam:
+      name: pageSize
+      in: query
+      required: false
+      description: Number of items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    SortByParam:
+      name: sortBy
+      in: query
+      required: false
+      description: Field to sort by.
+      schema:
+        type: string
+        enum: [displayName, email, createdAt, updatedAt, status]
+        default: "createdAt"
+
+    SortOrderParam:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort direction.
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: "desc"
+
+  schemas:
+
+    # ── User schemas ──────────────────────────
+
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+        - organizationId
+        - status
+        - mfaEnabled
+        - emailVerified
+        - createdAt
+        - updatedAt
+        - isDeleted
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        email:
+          type: string
+          format: email
+          example: "jane.doe@example.com"
+        displayName:
+          type: string
+          example: "Jane Doe"
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+          example: "https://cdn.example.com/avatars/jane.png"
+        organizationId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+          example: "active"
+        mfaEnabled:
+          type: boolean
+          example: false
+        emailVerified:
+          type: boolean
+          example: true
+        lastLoginAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: "2026-02-14T10:30:00Z"
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+              name:
+                type: string
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+        deletedAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+
+    UserSummary:
+      type: object
+      required:
+        - id
+        - email
+        - displayName
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        email:
+          type: string
+          format: email
+          example: "jane.doe@example.com"
+        displayName:
+          type: string
+          example: "Jane Doe"
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        mfaEnabled:
+          type: boolean
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    CreateUserRequest:
+      type: object
+      required:
+        - email
+        - displayName
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email address for the new user. Must be unique.
+          example: "john.smith@example.com"
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: "John Smith"
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: >
+            Optional initial password. If omitted an invitation email is
+            sent for the user to set their own password.
+        roleIds:
+          type: array
+          items:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+          description: Optional list of role IDs to assign immediately.
+        sendInvitation:
+          type: boolean
+          default: true
+          description: Whether to send an invitation email.
+
+    UpdateUserRequest:
+      type: object
+      required:
+        - displayName
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+
+    PatchUserRequest:
+      type: object
+      minProperties: 1
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+
+    # ── Role assignment ───────────────────────
+
+    RoleAssignment:
+      type: object
+      required:
+        - id
+        - roleId
+        - roleName
+        - userId
+        - assignedAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        roleId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        roleName:
+          type: string
+          example: "admin"
+        userId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        assignedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        assignedBy:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        expiresAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+
+    # ── Nested resource summaries ─────────────
+
+    DeviceSummary:
+      type: object
+      required:
+        - id
+        - name
+        - deviceType
+        - trusted
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Jane's MacBook Pro"
+        deviceType:
+          type: string
+          enum: [desktop, mobile, tablet, server, iot, other]
+        trusted:
+          type: boolean
+        lastSeenAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    ApiKeySummary:
+      type: object
+      required:
+        - id
+        - name
+        - keyPrefix
+        - status
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "CI/CD Pipeline Key"
+        keyPrefix:
+          type: string
+          example: "xk_live_"
+        status:
+          type: string
+          enum: [active, revoked, expired]
+        expiresAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+        lastUsedAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    # ── Common schemas ────────────────────────
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        totalItems:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 3
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequest:
+      description: The request is malformed or missing required fields.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: The authenticated user does not have sufficient permissions.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Conflict:
+      description: The request conflicts with current state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    UnprocessableEntity:
+      description: The request is well-formed but semantically invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

@@ -1,0 +1,360 @@
+# User Schemas
+# OpenAPI 3.1 JSON Schema Definitions
+
+openapi: "3.1.0"
+
+info:
+  title: User Schemas
+  version: "1.0.0"
+  description: >
+    Schemas for user management including full entities, CRUD payloads,
+    summaries, and role assignments.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Full entity (no password ever exposed)
+    # ──────────────────────────────────────────────
+
+    User:
+      type: object
+      description: >
+        Full user entity as returned by the API. The password hash is
+        never included in any response.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        organizationId:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: >
+            The organization this user belongs to. Null for platform-level
+            users that have not yet been assigned.
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: "^[a-zA-Z0-9_-]+$"
+          description: Unique username.
+          example: "alice_wonder"
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Unique email address.
+          example: "alice@acme.io"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: First (given) name.
+          example: "Alice"
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Last (family) name.
+          example: "Wonder"
+        isActive:
+          type: boolean
+          description: Whether the user account is enabled.
+          example: true
+        isSuperAdmin:
+          type: boolean
+          description: >
+            Platform-wide super-administrator flag. Super admins can
+            manage all organizations.
+          example: false
+        mfaEnabled:
+          type: boolean
+          description: Whether multi-factor authentication is active.
+          example: true
+        emailVerified:
+          type: boolean
+          description: Whether the email address has been verified.
+          example: true
+        lockoutEnd:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          description: >
+            If the account is locked due to failed login attempts, this
+            field holds the UTC instant when the lockout expires. Null
+            when the account is not locked.
+          example: null
+        failedLoginAttempts:
+          type: integer
+          format: int32
+          minimum: 0
+          description: >
+            Counter of consecutive failed login attempts. Resets to
+            zero on successful authentication.
+          example: 0
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+        isDeleted:
+          type: boolean
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          example: null
+      required:
+        - id
+        - username
+        - email
+        - firstName
+        - lastName
+        - isActive
+        - isSuperAdmin
+        - mfaEnabled
+        - emailVerified
+        - failedLoginAttempts
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        organizationId: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        username: "alice_wonder"
+        email: "alice@acme.io"
+        firstName: "Alice"
+        lastName: "Wonder"
+        isActive: true
+        isSuperAdmin: false
+        mfaEnabled: true
+        emailVerified: true
+        lockoutEnd: null
+        failedLoginAttempts: 0
+        createdAt: "2026-01-10T08:00:00Z"
+        updatedAt: "2026-02-01T12:30:00Z"
+        isDeleted: false
+        deletedAt: null
+
+    # ──────────────────────────────────────────────
+    # Create request
+    # ──────────────────────────────────────────────
+
+    CreateUserRequest:
+      type: object
+      description: >
+        Payload for administratively creating a new user within an
+        organization. The caller must have "users.write" permission.
+      properties:
+        organizationId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+          description: Organization to which the new user will belong.
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: "^[a-zA-Z0-9_-]+$"
+          description: Unique username.
+          example: "charlie_dev"
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Unique email address.
+          example: "charlie@acme.io"
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+          description: >
+            Initial password. Must satisfy complexity requirements.
+          example: "Ch@rlie!2026#Dev"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: First name.
+          example: "Charlie"
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Last name.
+          example: "Developer"
+        isActive:
+          type: boolean
+          default: true
+          description: >
+            Whether the account should be active immediately. Defaults
+            to true.
+          example: true
+        isSuperAdmin:
+          type: boolean
+          default: false
+          description: >
+            Grant super-admin privileges. Requires the caller to also
+            be a super-admin.
+          example: false
+        roleIds:
+          type: array
+          description: >
+            Optional list of role IDs to assign to the user upon
+            creation.
+          items:
+            $ref: "common.yaml#/components/schemas/UuidId"
+          default: []
+          example:
+            - "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+      required:
+        - organizationId
+        - username
+        - email
+        - password
+        - firstName
+        - lastName
+      example:
+        organizationId: "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b"
+        username: "charlie_dev"
+        email: "charlie@acme.io"
+        password: "Ch@rlie!2026#Dev"
+        firstName: "Charlie"
+        lastName: "Developer"
+        isActive: true
+        isSuperAdmin: false
+        roleIds:
+          - "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+
+    # ──────────────────────────────────────────────
+    # Update request
+    # ──────────────────────────────────────────────
+
+    UpdateUserRequest:
+      type: object
+      description: >
+        Partial update payload. Only provided fields are modified.
+        Password changes use a dedicated endpoint.
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          pattern: "^[a-zA-Z0-9_-]+$"
+          description: Updated username.
+          example: "alice_w"
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: >
+            Updated email address. Triggers re-verification if changed.
+          example: "alice.new@acme.io"
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Updated first name.
+          example: "Alice"
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Updated last name.
+          example: "Wonderland"
+        isActive:
+          type: boolean
+          description: Enable or disable the account.
+          example: true
+        isSuperAdmin:
+          type: boolean
+          description: >
+            Update super-admin status. Requires caller to be super-admin.
+          example: false
+      example:
+        firstName: "Alice"
+        lastName: "Wonderland"
+
+    # ──────────────────────────────────────────────
+    # Summary (for lists, dropdowns, references)
+    # ──────────────────────────────────────────────
+
+    UserSummary:
+      type: object
+      description: >
+        Lightweight user representation used in list endpoints,
+        team member lists, and dropdown selections.
+      properties:
+        id:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        username:
+          type: string
+          example: "alice_wonder"
+        email:
+          type: string
+          format: email
+          example: "alice@acme.io"
+        firstName:
+          type: string
+          example: "Alice"
+        lastName:
+          type: string
+          example: "Wonder"
+        isActive:
+          type: boolean
+          example: true
+        createdAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+      required:
+        - id
+        - username
+        - email
+        - firstName
+        - lastName
+        - isActive
+        - createdAt
+      example:
+        id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        username: "alice_wonder"
+        email: "alice@acme.io"
+        firstName: "Alice"
+        lastName: "Wonder"
+        isActive: true
+        createdAt: "2026-01-10T08:00:00Z"
+
+    # ──────────────────────────────────────────────
+    # Role assignment
+    # ──────────────────────────────────────────────
+
+    UserRoleAssignment:
+      type: object
+      description: >
+        Represents the assignment of a role to a user. Used when
+        listing a user's roles or when assigning / revoking roles.
+      properties:
+        userId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        roleId:
+          $ref: "common.yaml#/components/schemas/UuidId"
+        roleName:
+          type: string
+          description: Name of the assigned role.
+          example: "admin"
+        roleDisplayName:
+          type: string
+          description: Human-friendly display name of the role.
+          example: "Administrator"
+        assignedAt:
+          $ref: "common.yaml#/components/schemas/Timestamp"
+          description: When the role was assigned.
+      required:
+        - userId
+        - roleId
+        - roleName
+        - assignedAt
+      example:
+        userId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+        roleId: "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a"
+        roleName: "admin"
+        roleDisplayName: "Administrator"
+        assignedAt: "2026-01-10T08:00:00Z"

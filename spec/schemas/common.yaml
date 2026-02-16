@@ -1,0 +1,100 @@
+# Common Reusable Schema Types
+# OpenAPI 3.1 JSON Schema Definitions
+# These types are referenced across all domain schemas.
+
+openapi: "3.1.0"
+
+info:
+  title: Common Schema Types
+  version: "1.0.0"
+  description: >
+    Reusable primitive types and field groups shared by every domain entity
+    in the platform.
+
+components:
+  schemas:
+
+    # ──────────────────────────────────────────────
+    # Scalar types
+    # ──────────────────────────────────────────────
+
+    UuidId:
+      type: string
+      format: uuid
+      description: A universally-unique identifier (RFC 4122 v4).
+      pattern: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      example: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+
+    Timestamp:
+      type: string
+      format: date-time
+      description: >
+        An ISO 8601 date-time string in UTC (always suffixed with "Z").
+      example: "2026-01-15T09:30:00Z"
+
+    # ──────────────────────────────────────────────
+    # Soft-delete fields
+    # ──────────────────────────────────────────────
+
+    SoftDeleteFields:
+      type: object
+      description: >
+        Fields that support logical (soft) deletion. When `isDeleted` is true
+        the record is considered removed but remains in the datastore for
+        auditability.
+      properties:
+        isDeleted:
+          type: boolean
+          description: Whether the record has been soft-deleted.
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "#/components/schemas/Timestamp"
+            - type: "null"
+          description: >
+            The UTC instant at which the record was soft-deleted.
+            Null when the record is active.
+          example: null
+      required:
+        - isDeleted
+
+    # ──────────────────────────────────────────────
+    # Audit fields
+    # ──────────────────────────────────────────────
+
+    AuditFields:
+      type: object
+      description: >
+        Standard audit metadata present on every persisted entity.
+        Includes creation / modification timestamps and soft-delete
+        markers.
+      properties:
+        createdAt:
+          $ref: "#/components/schemas/Timestamp"
+          description: UTC instant when the record was created.
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+          description: UTC instant when the record was last modified.
+        isDeleted:
+          type: boolean
+          description: Whether the record has been soft-deleted.
+          default: false
+          example: false
+        deletedAt:
+          oneOf:
+            - $ref: "#/components/schemas/Timestamp"
+            - type: "null"
+          description: >
+            UTC instant at which the record was soft-deleted.
+            Null when the record has not been deleted.
+          example: null
+      required:
+        - createdAt
+        - updatedAt
+        - isDeleted
+      example:
+        createdAt: "2026-01-10T08:00:00Z"
+        updatedAt: "2026-01-12T14:22:00Z"
+        isDeleted: false
+        deletedAt: null

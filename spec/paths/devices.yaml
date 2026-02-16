@@ -1,0 +1,693 @@
+# Device Management Endpoints
+# OpenAPI 3.1 Path Definitions
+
+paths:
+
+  # ──────────────────────────────────────────────
+  # Device CRUD
+  # ──────────────────────────────────────────────
+
+  /api/v1/devices:
+    get:
+      operationId: listDevices
+      summary: List devices
+      description: >
+        Returns a paginated list of registered devices within the
+        authenticated user's organization. Supports filtering by device type,
+        trust status, and search term.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/PageParam"
+        - $ref: "#/components/parameters/PageSizeParam"
+        - name: search
+          in: query
+          required: false
+          description: Filter devices by name (case-insensitive partial match).
+          schema:
+            type: string
+            example: "macbook"
+        - name: deviceType
+          in: query
+          required: false
+          description: Filter by device type.
+          schema:
+            type: string
+            enum: [desktop, mobile, tablet, server, iot, other]
+        - name: trusted
+          in: query
+          required: false
+          description: Filter by trust status.
+          schema:
+            type: boolean
+        - name: userId
+          in: query
+          required: false
+          description: Filter by owning user ID.
+          schema:
+            $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        - $ref: "#/components/parameters/SortByParam"
+        - $ref: "#/components/parameters/SortOrderParam"
+      responses:
+        "200":
+          description: Paginated list of devices.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                  - pagination
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeviceSummary"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      operationId: registerDevice
+      summary: Register a device
+      description: >
+        Registers a new device for the authenticated user. The device is
+        initially untrusted and must be explicitly trusted via
+        `/devices/{id}/trust`.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDeviceRequest"
+      responses:
+        "201":
+          description: Device registered successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: A device with the same fingerprint is already registered.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/devices/{id}:
+    get:
+      operationId: getDevice
+      summary: Get device by ID
+      description: >
+        Returns the full details of a specific registered device. The
+        requesting user must own the device or have device-management
+        permissions.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceIdParam"
+      responses:
+        "200":
+          description: Device details.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    put:
+      operationId: updateDevice
+      summary: Update a device
+      description: >
+        Updates the metadata and display name for a registered device.
+        The requesting user must own the device or have device-management
+        permissions.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDeviceRequest"
+      responses:
+        "200":
+          description: Device updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Device"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      operationId: deleteDevice
+      summary: Delete a device
+      description: >
+        Removes a registered device. Any active sessions from this device
+        are invalidated. The requesting user must own the device or have
+        device-management permissions.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceIdParam"
+      responses:
+        "204":
+          description: Device deleted successfully.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  # ──────────────────────────────────────────────
+  # Device trust management
+  # ──────────────────────────────────────────────
+
+  /api/v1/devices/{id}/trust:
+    post:
+      operationId: trustDevice
+      summary: Trust a device
+      description: >
+        Marks the device as trusted. Trusted devices may bypass certain
+        security checks (e.g., step-up authentication) based on organization
+        policy. Requires device-management permissions or ownership.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceIdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiresAt:
+                  oneOf:
+                    - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                    - type: "null"
+                  description: >
+                    Optional expiry for the trust grant. Null means the trust
+                    does not expire automatically.
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Optional reason for trusting the device (audit trail).
+                  example: "Corporate-issued laptop verified by IT"
+      responses:
+        "200":
+          description: Device trusted successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - trusted
+                  - trustedAt
+                properties:
+                  id:
+                    $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                  trusted:
+                    type: boolean
+                    enum: [true]
+                  trustedAt:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  trustedBy:
+                    $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                  trustExpiresAt:
+                    oneOf:
+                      - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                      - type: "null"
+                  message:
+                    type: string
+                    example: "Device has been marked as trusted."
+        "400":
+          description: Device is already trusted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/devices/{id}/revoke:
+    post:
+      operationId: revokeDeviceTrust
+      summary: Revoke device trust
+      description: >
+        Revokes trust from a device, returning it to untrusted status.
+        Active sessions from this device may be subject to additional
+        verification. Requires device-management permissions or ownership.
+      tags:
+        - Devices
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceIdParam"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+                  description: Optional reason for revoking trust (audit trail).
+                  example: "Device reported lost"
+                invalidateSessions:
+                  type: boolean
+                  default: false
+                  description: >
+                    Whether to immediately invalidate all active sessions
+                    from this device.
+      responses:
+        "200":
+          description: Device trust revoked successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - trusted
+                  - revokedAt
+                properties:
+                  id:
+                    $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                  trusted:
+                    type: boolean
+                    enum: [false]
+                  revokedAt:
+                    $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+                  revokedBy:
+                    $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+                  sessionsInvalidated:
+                    type: boolean
+                    description: Whether active sessions were invalidated.
+                  message:
+                    type: string
+                    example: "Device trust has been revoked."
+        "400":
+          description: Device is not currently trusted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+# ──────────────────────────────────────────────
+# Shared component definitions (file-local)
+# ──────────────────────────────────────────────
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    DeviceIdParam:
+      name: id
+      in: path
+      required: true
+      description: Device unique identifier.
+      schema:
+        $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number (1-based).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    PageSizeParam:
+      name: pageSize
+      in: query
+      required: false
+      description: Number of items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+    SortByParam:
+      name: sortBy
+      in: query
+      required: false
+      description: Field to sort by.
+      schema:
+        type: string
+        enum: [name, deviceType, createdAt, lastSeenAt]
+        default: "createdAt"
+
+    SortOrderParam:
+      name: sortOrder
+      in: query
+      required: false
+      description: Sort direction.
+      schema:
+        type: string
+        enum: [asc, desc]
+        default: "desc"
+
+  schemas:
+
+    # ── Device schemas ────────────────────────
+
+    Device:
+      type: object
+      required:
+        - id
+        - name
+        - deviceType
+        - fingerprint
+        - userId
+        - organizationId
+        - trusted
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          description: Human-readable device name.
+          example: "Jane's MacBook Pro"
+        deviceType:
+          type: string
+          enum: [desktop, mobile, tablet, server, iot, other]
+          example: "desktop"
+        fingerprint:
+          type: string
+          description: Unique device fingerprint for identification.
+          example: "fp_8a3b4c5d6e7f"
+        userAgent:
+          type: string
+          nullable: true
+          description: User-Agent string from the device's last request.
+          example: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+        ipAddress:
+          type: string
+          nullable: true
+          description: Last known IP address of the device.
+          example: "192.168.1.42"
+        userId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        organizationId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        trusted:
+          type: boolean
+          description: Whether the device is trusted.
+          example: true
+        trustedAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          description: When the device was trusted. Null if untrusted.
+        trustedBy:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+            - type: "null"
+          description: ID of the user who trusted this device.
+        trustExpiresAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          description: When device trust expires. Null means no expiry.
+        lastSeenAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+          description: When the device was last used for authentication.
+          example: "2026-02-14T18:30:00Z"
+        metadata:
+          type: object
+          description: Arbitrary key-value metadata for the device.
+          additionalProperties:
+            type: string
+          example:
+            os: "macOS 15.2"
+            browser: "Chrome 132"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+        updatedAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    DeviceSummary:
+      type: object
+      required:
+        - id
+        - name
+        - deviceType
+        - trusted
+        - createdAt
+      properties:
+        id:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        name:
+          type: string
+          example: "Jane's MacBook Pro"
+        deviceType:
+          type: string
+          enum: [desktop, mobile, tablet, server, iot, other]
+          example: "desktop"
+        trusted:
+          type: boolean
+          example: true
+        userId:
+          $ref: "../schemas/common.yaml#/components/schemas/UuidId"
+        lastSeenAt:
+          oneOf:
+            - $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+            - type: "null"
+        createdAt:
+          $ref: "../schemas/common.yaml#/components/schemas/Timestamp"
+
+    RegisterDeviceRequest:
+      type: object
+      required:
+        - name
+        - deviceType
+        - fingerprint
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Human-readable device name.
+          example: "Jane's MacBook Pro"
+        deviceType:
+          type: string
+          enum: [desktop, mobile, tablet, server, iot, other]
+          description: Category of the device.
+          example: "desktop"
+        fingerprint:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: >
+            Unique device fingerprint. Must be deterministically generated
+            on the client side from device characteristics.
+          example: "fp_8a3b4c5d6e7f"
+        userAgent:
+          type: string
+          maxLength: 1024
+          description: User-Agent string from the device.
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          description: Arbitrary key-value metadata.
+          example:
+            os: "macOS 15.2"
+            browser: "Chrome 132"
+
+    UpdateDeviceRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Updated device name.
+          example: "Jane's Work Laptop"
+        deviceType:
+          type: string
+          enum: [desktop, mobile, tablet, server, iot, other]
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+
+    # ── Common schemas ────────────────────────
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - pageSize
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 20
+        totalItems:
+          type: integer
+          example: 42
+        totalPages:
+          type: integer
+          example: 3
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+        - statusCode
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        statusCode:
+          type: integer
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+        requestId:
+          type: string
+
+  responses:
+    BadRequest:
+      description: The request is malformed or missing required fields.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Unauthorized:
+      description: Authentication credentials are missing or invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Forbidden:
+      description: The authenticated user does not have sufficient permissions.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    NotFound:
+      description: The requested resource was not found.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    Conflict:
+      description: The request conflicts with current state.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    UnprocessableEntity:
+      description: The request is well-formed but semantically invalid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+    InternalServerError:
+      description: An unexpected server error occurred.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"

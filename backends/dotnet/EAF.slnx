@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EAF.Api/EAF.Api.csproj" />
+    <Project Path="src/EAF.ApiClient/EAF.ApiClient.csproj" />
+    <Project Path="src/EAF.Core/EAF.Core.csproj" />
+    <Project Path="src/EAF.Infrastructure/EAF.Infrastructure.csproj" />
+    <Project Path="src/EAF.Modules.ApiKeys/EAF.Modules.ApiKeys.csproj" />
+    <Project Path="src/EAF.Modules.Devices/EAF.Modules.Devices.csproj" />
+    <Project Path="src/EAF.Modules.Identity/EAF.Modules.Identity.csproj" />
+    <Project Path="src/EAF.Modules.Organizations/EAF.Modules.Organizations.csproj" />
+    <Project Path="src/EAF.Modules.Roles/EAF.Modules.Roles.csproj" />
+    <Project Path="src/EAF.Modules.Teams/EAF.Modules.Teams.csproj" />
+    <Project Path="src/EAF.Modules.Users/EAF.Modules.Users.csproj" />
+    <Project Path="src/EAF.Shared/EAF.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EAF.Tests.Architecture/EAF.Tests.Architecture.csproj" />
+    <Project Path="tests/EAF.Tests.Integration/EAF.Tests.Integration.csproj" />
+    <Project Path="tests/EAF.Tests.Unit/EAF.Tests.Unit.csproj" />
+  </Folder>
+</Solution>
