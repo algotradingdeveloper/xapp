@@ -112,7 +112,7 @@ jobs:
 
       - name: Go - Lint
         if: matrix.language == 'go'
-        uses: golangci/golangci-lint-action@v3
+        uses: golangci/golangci-lint-action@v9
 
   # Job: Security Scanning
   security:
